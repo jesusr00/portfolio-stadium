@@ -1,0 +1,24 @@
+{
+  "name": "@workspace/aspire",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "aspire run",
+    "check": "aspire restore && tsc --noEmit -p tsconfig.apphost.json",
+    "lint": "eslint apphost.mts",
+    "format": "prettier --write apphost.mts eslint.config.js"
+  },
+  "dependencies": {
+    "vscode-jsonrpc": "^8.2.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10",
+    "@types/node": "^24",
+    "eslint": "^10",
+    "nodemon": "^3.1.14",
+    "tsx": "^4.23.13",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8"
+  }
+}

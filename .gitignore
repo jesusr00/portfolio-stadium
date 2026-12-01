@@ -1,8 +1,13 @@
 # build output
 dist/
+.next/
 
 # generated types
 .astro/
+next-env.d.ts
+
+# Aspire generated SDK and build files
+.aspire/
 
 # dependencies
 node_modules/
