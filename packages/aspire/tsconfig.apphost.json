@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "esModuleInterop": true,
+    "types": ["node"],
+    "outDir": "./dist/apphost",
+    "rootDir": "."
+  },
+  "include": ["apphost.mts", ".aspire/modules/*.mts"]
+}

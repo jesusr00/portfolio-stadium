@@ -1,0 +1,30 @@
+{
+  "name": "@workspace/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema.ts"
+  },
+  "scripts": {
+    "generate": "drizzle-kit generate",
+    "migrate": "drizzle-kit migrate",
+    "lint": "eslint",
+    "format": "prettier --write \"src/**/*.ts\" drizzle.config.ts eslint.config.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10",
+    "@types/node": "^24",
+    "@types/pg": "^8",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^10",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8"
+  }
+}
