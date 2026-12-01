@@ -1,0 +1,104 @@
+name: portfolio-stadium
+
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: portfolio_stadium
+      POSTGRES_DB: portfolio_stadium
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    networks:
+      - database
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "pg_isready",
+          "-h",
+          "127.0.0.1",
+          "-U",
+          "portfolio_stadium",
+          "-d",
+          "portfolio_stadium",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  next:
+    image: portfolio-stadium-next:${IMAGE_TAG:?Set IMAGE_TAG}
+    build:
+      context: .
+      target: next
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+    ports:
+      - "127.0.0.1:${NEXT_HOST_PORT:-3000}:3000"
+    networks:
+      - frontend
+      - database
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - --input-type=module
+        - -e
+        - "const response = await fetch('http://127.0.0.1:3000/api/health/db'); if (!response.ok) process.exitCode = 1"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  astro:
+    image: portfolio-stadium-astro:${IMAGE_TAG:?Set IMAGE_TAG}
+    build:
+      context: .
+      target: astro
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${ASTRO_HOST_PORT:-4321}:8080"
+    networks:
+      - frontend
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-Y",
+          "off",
+          "-q",
+          "-O",
+          "/dev/null",
+          "http://127.0.0.1:8080/",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    image: portfolio-stadium-migrate:${IMAGE_TAG:?Set IMAGE_TAG}
+    build:
+      context: .
+      target: migrate
+    profiles:
+      - tools
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+    networks:
+      - database
+
+networks:
+  frontend:
+  database:
+    internal: true
+
+volumes:
+  postgres-data:
