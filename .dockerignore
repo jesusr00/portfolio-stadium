@@ -1,0 +1,11 @@
+.git
+.github
+**/.env*
+**/.npmrc
+**/node_modules
+**/.next
+**/.astro
+**/.aspire
+**/.turbo
+**/dist
+**/*.tsbuildinfo

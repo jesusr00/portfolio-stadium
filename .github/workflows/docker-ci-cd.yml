@@ -1,0 +1,126 @@
+name: Docker CI/CD
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  workspace:
+    name: Workspace / ${{ matrix.task }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [lint, typecheck, build]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Run ${{ matrix.task }}
+        env:
+          PNPM_TASK: ${{ matrix.task }}
+        run: pnpm run "$PNPM_TASK"
+
+  docker_test:
+    name: Docker integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: portfolio-stadium-ci
+      IMAGE_TAG: ci
+      POSTGRES_PASSWORD: validation-placeholder
+      DATABASE_URL: postgresql://portfolio_stadium:validation-placeholder@postgres:5432/portfolio_stadium
+      NEXT_HOST_PORT: "13000"
+      ASTRO_HOST_PORT: "14321"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Validate Docker Compose
+        run: |
+          bash -n scripts/deploy.sh
+          docker compose --profile tools config --format json | node --input-type=module -e '
+            import assert from "node:assert/strict"
+            import { readFileSync } from "node:fs"
+
+            const { services, networks } = JSON.parse(readFileSync(0, "utf8"))
+            const published = Object.keys(services).filter(name => services[name].ports?.length)
+            assert.deepEqual(published.sort(), ["astro", "next"])
+            assert.equal(networks.database.internal, true)
+            for (const name of published) {
+              assert.deepEqual(services[name].ports.map(port => port.host_ip), ["127.0.0.1"])
+            }
+          '
+      - name: Build the Docker images
+        run: docker compose build next astro migrate
+      - name: Run migrations and check the test apps
+        run: bash scripts/deploy.sh
+      - name: Show Docker diagnostics
+        if: failure()
+        run: |
+          docker compose ps --all
+          docker compose logs --no-color --tail 100
+      - name: Remove the test stack
+        if: always()
+        run: docker compose down --volumes --remove-orphans
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: [workspace, docker_test]
+    runs-on: [self-hosted, linux, ovh]
+    timeout-minutes: 45
+    environment: production
+    concurrency:
+      group: portfolio-stadium-production
+      cancel-in-progress: false
+      queue: max
+    env:
+      COMPOSE_PROJECT_NAME: portfolio-stadium
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build release images on OVH
+        env:
+          POSTGRES_PASSWORD: build-placeholder
+          DATABASE_URL: postgresql://portfolio_stadium:build-placeholder@postgres:5432/portfolio_stadium
+        run: docker compose build --pull next astro migrate
+      - name: Migrate and deploy
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          NEXT_HOST_PORT: ${{ vars.NEXT_HOST_PORT }}
+          ASTRO_HOST_PORT: ${{ vars.ASTRO_HOST_PORT }}
+        run: |
+          main_sha="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
+          if [[ "$IMAGE_TAG" != "$main_sha" ]]; then
+            printf 'Skipping %s because main has moved to %s.\n' "$IMAGE_TAG" "$main_sha"
+            exit 0
+          fi
+          bash scripts/deploy.sh
