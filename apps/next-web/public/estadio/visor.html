@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visor de Poké Balls</title>
+  <link rel="stylesheet" href="./stadium.css">
+  <style>html,body {background:transparent; overflow:hidden} body {position:absolute; inset:0}</style>
+  <script defer src="./assets/vendor/three.min.js"></script>
+  <script defer src="./scene.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true">      <symbol id="rotate" viewBox="0 0 24 24">
+        <path
+          d="M6 8c2-3 9-4 13 0 3 3-2 7-7 7M6 15c-4-1-5-3-3-5m10 1-4 4 4 3"
+        />
+      </symbol>
+</svg>
+        <div class="arena-window">
+          <div class="arena-stage">
+            <div
+              class="field"
+              id="field"
+              role="group"
+              aria-label="Visor 3D de Poké Balls"
+            >
+              <div class="ball-fallback">
+                <button
+                  id="summon"
+                  type="button"
+                  aria-label="Abrir la Poké Ball para descubrir un Pokémon aleatorio"
+                ></button>
+              </div>
+              <canvas
+                id="ball-canvas"
+                tabindex="0"
+                role="button"
+                aria-label="Abrir la Poké Ball para descubrir un Pokémon aleatorio"
+                aria-description="Toca el botón central o pulsa Intro o Espacio para abrir. Arrastra o usa las flechas para girar."
+              ></canvas>
+              <div class="object-select" role="group" aria-label="Elegir Poké Ball">
+                <button type="button" data-ball="0" title="Poké Ball" aria-label="Mostrar Poké Ball" aria-pressed="true"><img src="./assets/balls/poke-ball.webp" width="32" height="32" alt="" /></button>
+                <button type="button" data-ball="1" title="Ultra Ball" aria-label="Mostrar Ultra Ball" aria-pressed="false"><img src="./assets/balls/ultra-ball.webp" width="32" height="32" alt="" /></button>
+                <button type="button" data-ball="2" title="Master Ball" aria-label="Mostrar Master Ball" aria-pressed="false"><img src="./assets/balls/master-ball.webp" width="32" height="32" alt="" /></button>
+              </div>
+              <span class="encounter-status" id="encounter-name" role="status" aria-live="polite"></span>
+              <div class="capture-effect" aria-hidden="true">
+                <i class="capture-ring"></i>
+                <img class="summoned-pokemon" alt="" />
+                <div class="capture-trails"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="wrap hero-foot">
+          <div class="object-caption">
+            <span class="object-name">El reto de la liga</span>
+            <span class="challenge-hint">Deja una idea de mejora en otro porfolio.</span>
+          </div>
+        </div>
+</body>
+</html>

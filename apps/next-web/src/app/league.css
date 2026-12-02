@@ -1,0 +1,375 @@
+.stadium-app {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.stadium-app main {
+  flex: 1;
+}
+.stadium-app .stadium-viewer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  z-index: 1;
+}
+.stadium-app .hero-wrap {
+  position: relative;
+  z-index: 2;
+}
+.stadium-app .account,
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.account > span {
+  max-width: 12ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--soft);
+}
+.league-footer details {
+  position: relative;
+}
+.league-footer details summary {
+  cursor: pointer;
+}
+.league-footer details p {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  width: min(310px, 80vw);
+  padding: 16px;
+  background: #181e2c;
+  border: 1px solid #42495a;
+  border-radius: 5px;
+  line-height: 1.5;
+  z-index: 3;
+}
+.league-footer details a,
+.league-page .inline-link {
+  color: var(--accent, var(--yellow));
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.league-page {
+  padding-bottom: 70px;
+}
+.league-page.electric {
+  --pokemon-scale: 1.18;
+  --habitat: url("/estadio/assets/habitats/electric.webp");
+}
+.league-page.fire {
+  --pokemon-scale: 1.45;
+  --habitat: url("/estadio/assets/habitats/fire.webp");
+}
+.league-page.shadow {
+  --pokemon-scale: 1.08;
+  --habitat: url("/estadio/assets/habitats/shadow.webp");
+}
+.page-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #121c31 var(--habitat) center 65% / cover no-repeat;
+  border-bottom: 1px solid #374052;
+}
+.page-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    #090d16ec 3%,
+    #0a1020c9 34%,
+    #1013201a 64%,
+    transparent 82%
+  );
+}
+.banner-content {
+  display: grid;
+  grid-template-columns: 55% 45%;
+  align-items: center;
+  --banner-height: clamp(16.25rem, 24vw, 22.1875rem);
+  height: var(--banner-height);
+  grid-template-rows: minmax(0, 1fr);
+}
+.banner-content > :first-child {
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+.banner-content .kicker {
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.banner-content .kicker > span {
+  background: var(--accent);
+}
+.banner-content h1 {
+  margin: 10px 0 12px;
+  font: italic 800 clamp(3.35rem, 6.2vw, 6.5rem)/0.93 var(--display);
+  letter-spacing: -0.025em;
+}
+.banner-content p:last-child {
+  margin: 0;
+  max-width: 54ch;
+  color: #d1d7e4;
+  font-size: 1.08rem;
+  line-height: 1.42;
+}
+.habitat-pokemon {
+  --size: clamp(180px, 19vw, 294px);
+  position: relative;
+  justify-self: center;
+  align-self: end;
+  margin-bottom: clamp(12px, 1.8vw, 28px);
+  width: min(calc(var(--size) * var(--pokemon-scale)), var(--banner-height));
+  aspect-ratio: 1;
+}
+.electric .habitat-pokemon {
+  --size: clamp(132px, 13vw, 192px);
+}
+.shadow .habitat-pokemon {
+  --size: clamp(156px, 16vw, 242px);
+}
+.habitat-pokemon::before {
+  content: "";
+  position: absolute;
+  width: 60%;
+  height: 9%;
+  left: 20%;
+  bottom: 5%;
+  background: radial-gradient(ellipse, #0a081a99, transparent 72%);
+}
+.fire .habitat-pokemon {
+  /* Use the image's transparent margins to fit the wings inside the shared banner. */
+  align-self: center;
+  margin-bottom: 0;
+  width: min(
+    calc(var(--size) * var(--pokemon-scale)),
+    calc(1.06 * var(--banner-height))
+  );
+}
+.fire .habitat-pokemon::before {
+  bottom: 3%;
+}
+.habitat-pokemon img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.page-content {
+  padding-top: clamp(24px, 3.5vw, 48px);
+}
+.league-panel {
+  border: 1px solid #323a49;
+  border-top: 3px solid var(--accent);
+  border-radius: 6px;
+  background: #141924;
+  padding: clamp(20px, 2.8vw, 36px);
+  overflow-wrap: anywhere;
+}
+.league-panel > :first-child {
+  margin-top: 0;
+}
+.league-panel > :last-child {
+  margin-bottom: 0;
+}
+.league-panel h2 {
+  font-size: clamp(2rem, 3.2vw, 3rem);
+}
+.league-panel p {
+  color: #c3cad8;
+  line-height: 1.55;
+}
+.league-panel .kicker {
+  color: var(--accent);
+}
+.league-panel .notice {
+  color: #b7edc7;
+}
+.league-panel [role="alert"] {
+  color: #ffab9e;
+}
+.page-content > .league-panel {
+  max-width: 720px;
+}
+.editor label {
+  display: block;
+  color: #f2f3f7;
+  font-weight: 700;
+  margin: 22px 0 8px;
+}
+.editor input:not([type="hidden"]),
+.editor select,
+.editor textarea {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  background: #0c1019;
+  color: #f5f6fb;
+  border: 1px solid #505a6b;
+  border-radius: 4px;
+  padding: 10px 13px;
+  font: inherit;
+}
+.editor input:focus-visible,
+.editor select:focus-visible,
+.editor textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.editor input::placeholder {
+  color: #8e9aad;
+}
+.editor > .primary,
+.editor .panel-actions {
+  margin-top: 22px;
+}
+.editor > .inline-link {
+  display: table;
+  margin-top: 18px;
+}
+.league-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  align-items: start;
+}
+.entry-list {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 0;
+}
+.entry-list li {
+  border-top: 1px solid #353e4e;
+}
+.entry-list a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 2px;
+}
+.entry-list a:hover strong {
+  text-decoration: underline;
+}
+.entry-list small {
+  display: block;
+  color: #a5b1c3;
+  margin-top: 4px;
+}
+.editor textarea {
+  resize: vertical;
+  min-height: 8rem;
+  line-height: 1.5;
+}
+.editor .field-hint {
+  font-size: 0.9rem;
+  margin: 8px 0 0;
+}
+.feedback-list {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 0;
+}
+.feedback-list li {
+  padding: 16px 0;
+  border-top: 1px solid #353e4e;
+}
+.feedback-list li:last-child {
+  padding-bottom: 0;
+}
+.feedback-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+.feedback-byline time {
+  color: var(--soft);
+  font-size: 0.85rem;
+}
+.feedback-list p {
+  margin: 7px 0 0;
+  white-space: pre-wrap;
+}
+@media (max-width: 800px) {
+  .stadium-app .league-nav {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    height: auto;
+    gap: 0 10px;
+    padding-top: 12px;
+  }
+  .stadium-app .league-nav nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: space-between;
+    margin: 0;
+    gap: 8px;
+  }
+  .stadium-app .league-nav nav a {
+    min-height: 42px;
+    display: grid;
+  }
+  .stadium-app .league-nav .sound {
+    border: 1px solid #3a4253;
+    padding: 7px 10px;
+  }
+  .stadium-app .account {
+    gap: 7px;
+  }
+  .league-columns {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 540px) {
+  .page-banner {
+    background-position: 71% 66%;
+  }
+  .banner-content {
+    --banner-height: 14.375rem;
+    grid-template-columns: minmax(0, 1fr) 43%;
+    gap: 5px;
+  }
+  .league-page .habitat-pokemon {
+    align-self: center;
+    margin-bottom: 0;
+  }
+  .fire .habitat-pokemon {
+    --size: 39vw;
+  }
+  .electric .habitat-pokemon {
+    --size: 25vw;
+  }
+  .shadow .habitat-pokemon {
+    --size: 28vw;
+  }
+  .banner-content h1 {
+    font-size: clamp(2.7rem, 10vw, 3.35rem);
+  }
+  .shadow .banner-content h1 {
+    font-size: clamp(2.4rem, 10vw, 3.35rem);
+  }
+  .banner-content p:last-child {
+    font-size: 0.95rem;
+  }
+  .league-page {
+    padding-bottom: 35px;
+  }
+  .league-footer details p {
+    right: auto;
+    left: 0;
+  }
+  .panel-actions {
+    flex-wrap: wrap;
+  }
+}

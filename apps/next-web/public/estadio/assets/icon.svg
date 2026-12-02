@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Avangenio · Portfolio Stadium</title>
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset=".5" stop-color="#f34a48"/>
+      <stop offset=".5" stop-color="#fffaf2"/>
+    </linearGradient>
+    <mask id="badge" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <circle cx="32" cy="32" r="26.625" fill="none" stroke="white" stroke-width="6.75"/>
+      <g fill="white" transform="translate(10 10.5) scale(1.375)">
+        <path d="M0.348164 24.7244L7.44243 22.7512L18.7597 4.59701e-07H15.5535C14.8561 -0.000342866 14.1719 0.191629 13.5751 0.555094C12.9784 0.91856 12.4918 1.43965 12.1682 2.06184L0.348164 24.7244Z"/>
+        <path d="M24.5969 22.7504L31.655 24.728L19.0709 0.596629L16.3081 6.14825L24.5969 22.7504Z"/>
+        <path d="M16 20.9106L0 25.3905L5.59345 28.6466C5.91229 28.8319 6.26635 28.9476 6.63253 28.9859C6.99871 29.0242 7.3688 28.9844 7.71867 28.869L15.9994 26.1399L24.2807 28.869C24.6306 28.9844 25.0007 29.0242 25.3668 28.9859C25.733 28.9476 26.0871 28.8319 26.4059 28.6466L32 25.3905L16 20.9106Z"/>
+      </g>
+      <path d="M0 32h64" stroke="black" stroke-width="3.5"/>
+    </mask>
+  </defs>
+  <circle cx="32" cy="32" r="30.5" fill="#151827" stroke="#767d88" stroke-width=".75"/>
+  <circle cx="32" cy="32" r="30" fill="url(#shell)" mask="url(#badge)"/>
+  <circle cx="32" cy="32" r="5.7" fill="#fffaf2" stroke="#151827" stroke-width="2.5"/>
+  <circle cx="32" cy="32" r="2.9" fill="none" stroke="#777e88" stroke-width=".9"/>
+</svg>

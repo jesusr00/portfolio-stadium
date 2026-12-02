@@ -1,0 +1,17 @@
+const paths = {
+  trophy:
+    "M7 3h10v5c0 4-2.2 7-5 7s-5-3-5-7zM7 5H3v2c0 3 2 5 5 5m9-7h4v2c0 3-2 5-5 5m-4 3v5m-4 1h8",
+  book: "M12 5v15M3 4c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z",
+  bolt: "m14 2-10 12h7l-1 8 10-13h-7z",
+  flame:
+    "M13 2c2 6-2 7-1 10 2-1 4-3 4-5 4 4 6 9 2 13-3 3-9 3-12-1-4-6 3-9 3-14 2 1 2 4 2 5 1-2 2-5 2-8z",
+  ghost: "M4 20V11a8 8 0 0 1 16 0v9l-4-2-4 3-4-3zM9 10v2m6-2v2",
+  next: "m9 6 6 6-6 6",
+}
+export function Icon({ name }: { name: keyof typeof paths }) {
+  return (
+    <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={paths[name]} />
+    </svg>
+  )
+}

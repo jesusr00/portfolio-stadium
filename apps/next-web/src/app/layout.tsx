@@ -1,16 +1,102 @@
 import type { Metadata } from "next"
-import type { ReactNode } from "react"
+import Script from "next/script"
+import { Brand } from "@/components/brand"
+import { LoginLink, Navigation, ScrollToTop } from "@/components/navigation"
+import { currentTrainer } from "@/lib/session"
+import { logout } from "./actions"
+import "../../public/estadio/stadium.css"
+import "./league.css"
 
-import "@workspace/ui/globals.css"
-
+export const dynamic = "force-dynamic"
 export const metadata: Metadata = {
-  title: "Portfolio Stadium",
+  title: {
+    default: "Portfolio Stadium · Liga Avangenio",
+    template: "%s · Portfolio Stadium",
+  },
+  description:
+    "La liga de porfolios de Avangenio. Inscribe tu proyecto, vota por tus favoritos y comparte feedback.",
+  icons: {
+    icon: {
+      url: "/favicon.svg?v=avangenio",
+      type: "image/svg+xml",
+      sizes: "any",
+    },
+  },
 }
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  const trainer = await currentTrainer()
   return (
-    <html lang="es">
-      <body className="font-sans antialiased">{children}</body>
+    <html lang="es" data-scroll-behavior="smooth">
+      <body className="stadium-app">
+        <ScrollToTop />
+        <a className="skip" href="#contenido">
+          Saltar al contenido
+        </a>
+        <header className="topbar">
+          <div
+            className={`wrap top-inner ${trainer ? "league-nav" : "guest-header"}`}
+          >
+            <Brand />
+            {trainer && <Navigation />}
+            <div className="header-actions">
+              <button
+                id="music-toggle"
+                className="music-toggle"
+                type="button"
+                aria-label="Música de fondo"
+                aria-pressed="true"
+                title="Silenciar Boss Battle Theme"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                  <path d="M9 5.5 20 3v12.5a3.7 3.1 0 1 1-2-2.75V8.1l-7 1.6v8a3.7 3.1 0 1 1-2-2.75z" />
+                </svg>
+              </button>
+              {trainer ? (
+                <form className="account" action={logout}>
+                  <span title={trainer.name}>{trainer.name}</span>
+                  <button className="sound" type="submit">
+                    Salir
+                  </button>
+                </form>
+              ) : (
+                <LoginLink />
+              )}
+            </div>
+          </div>
+        </header>
+        <audio
+          id="stadium-music"
+          src="/estadio/assets/music/boss-battle-theme.mp3"
+          loop
+          preload="none"
+        />
+        <Script src="/estadio/music.js" strategy="afterInteractive" />
+        <main id="contenido">{children}</main>
+        <footer>
+          <div className="wrap league-footer">
+            <span>Avangenio · Liga interna</span>
+            <details>
+              <summary>Créditos</summary>
+              <p>
+                Estadio y hábitats ilustrados con ImageGen. Poké Balls con
+                Three.js. Tipografías Barlow, Barlow Condensed e IBM Plex Mono.
+                Retratos, iconos y animaciones de combate distribuidos por{" "}
+                <a href="https://github.com/PokeAPI/sprites">PokéAPI Sprites</a>
+                . Personajes de sus respectivos titulares. Música de fondo:{" "}
+                <a href="https://opengameart.org/content/boss-battle-theme">
+                  Boss Battle Theme, de Cleyton Kauffman (CC0)
+                </a>
+                .
+              </p>
+            </details>
+          </div>
+        </footer>
+      </body>
     </html>
   )
 }

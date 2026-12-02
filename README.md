@@ -124,3 +124,18 @@ import { Button } from "@workspace/ui/components/button"
   </body>
 </html>
 ```
+
+## Liga de porfolios en Next.js
+
+La portada conserva el diseño de la demo del Escritorio. En la app de Next,
+`/acceso` acepta cualquier alias. Volver con el mismo alias recupera la misma
+cuenta de prueba. En `/mi-porfolio` cada participante inscribe o edita su URL
+y lee los comentarios recibidos con el alias de quien los escribió.
+En `/votacion` ordena tres porfolios ajenos y puede cambiar su papeleta.
+En `/feedback` puede enviar comentarios a los porfolios de otras personas.
+Los enlaces antiguos a `/puntos` llevan a esta sección.
+
+Antes del primer uso con Aspire, aplica la migración de la liga con
+`pnpm db:migrate` y la URI del recurso `db`, como se indica arriba. La demo
+HTML anterior sigue disponible en Astro. Puedes exportarla a un solo archivo
+en `dist/portfolio-stadium.html` con `node scripts/export-demo.mjs`.

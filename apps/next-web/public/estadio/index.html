@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#090c13" />
+    <meta
+      name="description"
+      content="Entra en Portfolio Stadium, la liga de porfolios de Avangenio. Explora tres arenas y elige tu proyecto favorito."
+    />
+    <title>Portfolio Stadium · Liga Avangenio</title>
+    <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./stadium.css" />
+    <script defer src="./assets/vendor/three.min.js"></script>
+    <script defer src="./scene.js"></script>
+    <script defer src="./faq.js"></script>
+    <script defer src="./stadium.js"></script>
+    <script defer src="./music.js"></script>
+  </head>
+  <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="trophy" viewBox="0 0 24 24">
+        <path
+          d="M7 3h10v5c0 4-2.2 7-5 7s-5-3-5-7zM7 5H3v2c0 3 2 5 5 5m9-7h4v2c0 3-2 5-5 5m-4 3v5m-4 1h8"
+        />
+      </symbol>
+      <symbol id="book" viewBox="0 0 24 24">
+        <path
+          d="M12 5v15M3 4c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"
+        />
+      </symbol>
+      <symbol id="bolt" viewBox="0 0 24 24">
+        <path d="m14 2-10 12h7l-1 8 10-13h-7z" />
+      </symbol>
+      <symbol id="flame" viewBox="0 0 24 24">
+        <path
+          d="M13 2c2 6-2 7-1 10 2-1 4-3 4-5 4 4 6 9 2 13-3 3-9 3-12-1-4-6 3-9 3-14 2 1 2 4 2 5 1-2 2-5 2-8z"
+        />
+      </symbol>
+      <symbol id="ghost" viewBox="0 0 24 24">
+        <path d="M4 20V11a8 8 0 0 1 16 0v9l-4-2-4 3-4-3z" />
+        <path d="M9 10v2m6-2v2" />
+      </symbol>
+      <symbol id="rotate" viewBox="0 0 24 24">
+        <path
+          d="M6 8c2-3 9-4 13 0 3 3-2 7-7 7M6 15c-4-1-5-3-3-5m10 1-4 4 4 3"
+        />
+      </symbol>
+      <symbol id="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+      <symbol id="close" viewBox="0 0 24 24">
+        <path d="m6 6 12 12M18 6 6 18" />
+      </symbol>
+    </svg>
+    <a class="skip" href="#arenas">Saltar a las arenas</a>
+    <header class="topbar" id="inicio">
+      <div class="wrap top-inner guest-header">
+        <a class="brand" href="#inicio" aria-label="Portfolio Stadium, inicio">
+          <img src="./assets/icon.svg" width="34" height="34" alt="">
+          <span>PORTFOLIO <b>STADIUM</b></span>
+        </a>
+        <div class="header-actions">
+          <button id="music-toggle" class="music-toggle" type="button" aria-label="Música de fondo" aria-pressed="true" title="Silenciar Boss Battle Theme">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                  <path d="M9 5.5 20 3v12.5a3.7 3.1 0 1 1-2-2.75V8.1l-7 1.6v8a3.7 3.1 0 1 1-2-2.75z"/>
+                </svg>
+              </button>
+        <button type="button" class="primary" id="access-button">Iniciar sesión</button>
+        </div>
+      </div>
+    </header>
+    <audio id="stadium-music" src="./assets/music/boss-battle-theme.mp3" loop preload="none"></audio>
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="wrap hero-wrap">
+          <div class="hero-copy">
+            <div class="season">
+              <i aria-hidden="true"></i> LIGA AVANGENIO <span>/</span> TEMPORADA
+              01
+            </div>
+            <h1 id="hero-title">PORTFOLIO<br /><em>STADIUM</em></h1>
+            <p>
+              Presenta tu porfolio, vota por tus favoritos y comparte ideas con quienes los crearon.
+            </p>
+            <div class="hero-actions">
+              <a class="primary" href="#arenas"
+                ><span class="play" aria-hidden="true"></span>Explorar arenas</a
+              ><a class="secondary" href="#reglas"
+                ><svg class="i"><use href="#book" /></svg>Ver reglamento</a
+              >
+            </div>
+          </div>
+        </div>
+        <div class="arena-window">
+          <div class="arena-stage">
+            <div
+              class="field"
+              id="field"
+              role="group"
+              aria-label="Visor 3D de Poké Balls"
+            >
+              <div class="ball-fallback">
+                <button
+                  id="summon"
+                  type="button"
+                  aria-label="Abrir la Poké Ball para descubrir un Pokémon aleatorio"
+                ></button>
+              </div>
+              <canvas
+                id="ball-canvas"
+                tabindex="0"
+                role="button"
+                aria-label="Abrir la Poké Ball para descubrir un Pokémon aleatorio"
+                aria-description="Toca el botón central o pulsa Intro o Espacio para abrir. Arrastra o usa las flechas para girar."
+              ></canvas>
+              <div class="object-select" role="group" aria-label="Elegir Poké Ball">
+                <button type="button" data-ball="0" title="Poké Ball" aria-label="Mostrar Poké Ball" aria-pressed="true"><img src="./assets/balls/poke-ball.webp" width="32" height="32" alt="" /></button>
+                <button type="button" data-ball="1" title="Ultra Ball" aria-label="Mostrar Ultra Ball" aria-pressed="false"><img src="./assets/balls/ultra-ball.webp" width="32" height="32" alt="" /></button>
+                <button type="button" data-ball="2" title="Master Ball" aria-label="Mostrar Master Ball" aria-pressed="false"><img src="./assets/balls/master-ball.webp" width="32" height="32" alt="" /></button>
+              </div>
+              <span class="encounter-status" id="encounter-name" role="status" aria-live="polite"></span>
+              <div class="capture-effect" aria-hidden="true">
+                <i class="capture-ring"></i>
+                <img class="summoned-pokemon" alt="" />
+                <div class="capture-trails"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="wrap hero-foot">
+          <div class="object-caption">
+            <span class="object-name">El reto de la liga</span>
+            <span class="challenge-hint">Deja una idea de mejora en otro porfolio.</span>
+          </div>
+        </div>
+      </section>
+      <div class="scorebar">
+        <div class="wrap score-inner">
+          <div class="cup">
+            <svg class="i"><use href="#trophy" /></svg><span>COPA AVANZ</span>
+          </div>
+          <div><strong>03</strong><span>Favoritos</span></div>
+          <div><strong>01</strong><span>Porfolio por persona</span></div>
+          <div>
+            <strong>01</strong><span>Papeleta por persona</span>
+          </div>
+          <div><strong>50</strong><span>Pokémon en el estadio</span></div>
+          <div><strong>06</strong><span>Generaciones</span></div>
+        </div>
+      </div>
+      <section
+        class="arena-section wrap"
+        id="arenas"
+        aria-labelledby="arenas-title"
+      >
+        <div class="section-head">
+          <div>
+            <p class="kicker"><span></span> LIGA INTERNA</p>
+            <h2 id="arenas-title">Arenas de la liga</h2>
+          </div>
+          <span class="section-side"><i></i> Modo exhibición</span>
+        </div>
+        <div class="arena-grid">
+          <button
+            type="button"
+            class="arena-card electric"
+            data-arena="0"
+            aria-label="Mi porfolio"
+          >
+            <span class="card-art"
+              ><span class="arena-num">ARENA 01</span
+              ><span class="element"
+                ><svg class="i"><use href="#bolt" /></svg></span
+              ><span class="arena-letter" aria-hidden="true">V</span
+              ><img
+                src="./assets/pikachu.webp"
+                width="512"
+                height="512"
+                alt="Pikachu" /><span class="hatch"></span
+            ></span>
+            <span class="card-info"
+              ><span
+                ><span class="discipline">Inscripción y comentarios</span
+                ><strong>Mi porfolio</strong></span
+              ><span class="enter"
+                ><svg class="i"><use href="#chev" /></svg></span
+            ></span>
+          </button>
+          <button
+            type="button"
+            class="arena-card fire"
+            data-arena="1"
+            aria-label="Votación"
+          >
+            <span class="card-art"
+              ><span class="arena-num">ARENA 02</span
+              ><span class="element"
+                ><svg class="i"><use href="#flame" /></svg></span
+              ><span class="arena-letter" aria-hidden="true">I</span
+              ><img
+                src="./assets/charizard.webp"
+                width="512"
+                height="512"
+                alt="Charizard" /><span class="hatch"></span
+            ></span>
+            <span class="card-info"
+              ><span
+                ><span class="discipline">Elige tus tres favoritos</span
+                ><strong>Votación</strong></span
+              ><span class="enter"
+                ><svg class="i"><use href="#chev" /></svg></span
+            ></span>
+          </button>
+          <button
+            type="button"
+            class="arena-card shadow"
+            data-arena="2"
+            aria-label="Dar feedback"
+          >
+            <span class="card-art"
+              ><span class="arena-num">ARENA 03</span
+              ><span class="element"
+                ><svg class="i"><use href="#ghost" /></svg></span
+              ><span class="arena-letter" aria-hidden="true">U</span
+              ><img
+                src="./assets/gengar.webp"
+                width="512"
+                height="512"
+                alt="Gengar" /><span class="hatch"></span
+            ></span>
+            <span class="card-info"
+              ><span
+                ><span class="discipline">Comenta otros porfolios</span
+                ><strong>Dar feedback</strong></span
+              ><span class="enter"
+                ><svg class="i"><use href="#chev" /></svg></span
+            ></span>
+          </button>
+        </div>
+      </section>
+      <section class="rules wrap" id="reglas" aria-labelledby="rules-title">
+        <div>
+          <p class="kicker"><span></span> GUÍA DE LA LIGA</p>
+          <h2 id="rules-title">Reglamento</h2>
+        </div>
+        <div class="rule-list">
+          <details open>
+            <summary>¿Cómo inscribo mi porfolio?<span></span></summary>
+            <div class="rule-answer"><p>
+              Entra con un alias y guarda el enlace en Mi porfolio. La demo guarda los datos en este navegador.
+            </p></div>
+          </details>
+          <details>
+            <summary>¿Cómo voto?<span></span></summary>
+            <div class="rule-answer"><p>
+              En Votación puedes visitar los proyectos y elegir tres porfolios distintos al tuyo, en orden de preferencia.
+            </p></div>
+          </details>
+          <details>
+            <summary>¿Dónde se leen los comentarios?<span></span></summary>
+            <div class="rule-answer"><p>
+              Los comentarios que envíes desde Dar feedback aparecen en Mi porfolio de quien los recibe, junto a tu alias.
+            </p></div>
+          </details>
+          <details>
+            <summary>¿Cuándo puedo enviar mi papeleta?<span></span></summary>
+            <div class="rule-answer"><p>Cuando haya al menos tres porfolios de otras personas. Visítalos antes de elegir cuál va primero, segundo y tercero.</p></div>
+          </details>
+          <details>
+            <summary>¿Puedo cambiar mi voto?<span></span></summary>
+            <div class="rule-answer"><p>Sí. Vuelve a Votación con el mismo alias, cambia el orden o los porfolios elegidos y guarda tu papeleta.</p></div>
+          </details>
+          <details>
+            <summary>¿Qué puedo escribir en el feedback?<span></span></summary>
+            <div class="rule-answer"><p>Menciona algo concreto que te haya gustado y una mejora que probarías. Quien reciba el comentario verá tu alias junto al mensaje.</p></div>
+          </details>
+          <details>
+            <summary>¿Qué Pokémon pueden salir en el estadio?<span></span></summary>
+            <div class="rule-answer"><p>Hay 50 especies de las generaciones I a VI. Cada ronda las mezcla y muestra las 50 antes de volver a sortearlas.</p></div>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <span>Avangenio · Demo de la liga interna</span>
+        <button
+          class="sound"
+          id="sound-toggle"
+          type="button"
+          aria-label="Activar sonido de los controles"
+          aria-pressed="false"
+        >
+          <svg class="i" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 9h4l5-4v14l-5-4H3z" />
+            <path class="sound-on" d="M16 8c3 2 3 6 0 8m3-11c5 4 5 10 0 14" />
+            <path class="sound-off" d="m16 9 6 6m0-6-6 6" /></svg
+          ><span>Sonido de controles <b>off</b></span>
+        </button>
+<button class="credits-button" type="button" id="credits-open">
+          Créditos
+        </button>
+      </div>
+    </footer>
+    <dialog id="access" aria-labelledby="access-title">
+      <form class="dialog-inner" method="dialog">
+        <button class="dismiss" type="button" data-close aria-label="Cerrar">
+          <svg class="i"><use href="#close" /></svg>
+        </button>
+        <h2 id="access-title">Iniciar sesión</h2>
+        <label for="demo-alias">Tu alias para esta demo</label>
+        <input id="demo-alias" name="alias" required maxlength="120" pattern=".*\S.*" autocomplete="username">
+        <button class="primary" type="submit">Entrar en la liga</button>
+      </form>
+    </dialog>
+    <dialog id="demo-league" aria-labelledby="demo-title">
+      <div class="dialog-inner">
+        <button class="dismiss" type="button" data-close aria-label="Cerrar"><svg class="i"><use href="#close"/></svg></button>
+        <h2 id="demo-title"></h2>
+        <div data-panel>
+          <form id="demo-profile"><label for="demo-url">URL de tu porfolio</label><input id="demo-url" type="url" maxlength="2048" required placeholder="https://mi-porfolio.com"><button class="primary">Guardar porfolio</button></form>
+          <h3>Feedback recibido</h3>
+          <p id="demo-inbox-empty">Aquí aparecerán los comentarios de tus compañeros.</p>
+          <ul id="demo-inbox"></ul>
+        </div>
+        <div data-panel hidden>
+          <ul id="demo-entries"></ul>
+          <p id="demo-ballot-empty">Necesitas tres porfolios de otras personas para completar tu papeleta.</p>
+          <form id="demo-ballot">
+            <label>Primer favorito<select data-pick required></select></label>
+            <label>Segundo favorito<select data-pick required></select></label>
+            <label>Tercer favorito<select data-pick required></select></label>
+            <button class="primary">Guardar papeleta</button>
+          </form>
+        </div>
+        <div data-panel hidden>
+          <p id="demo-feedback-empty">Podrás dejar un comentario cuando otro participante inscriba su porfolio.</p>
+          <form id="demo-feedback">
+            <label for="demo-recipient">Porfolio de destino</label><select id="demo-recipient" required></select>
+            <a id="demo-visit" target="_blank" rel="noopener noreferrer" hidden>Visitar el porfolio ↗</a>
+            <label for="demo-comment">Tu comentario</label><textarea id="demo-comment" rows="4" maxlength="2000" required></textarea>
+            <button class="primary">Enviar feedback</button>
+          </form>
+        </div>
+        <p id="demo-status" role="status"></p>
+      </div>
+    </dialog>
+    <dialog id="credits" aria-labelledby="credits-title">
+      <div class="dialog-inner">
+        <button
+          class="dismiss"
+          type="button"
+          data-close
+          aria-label="Cerrar créditos"
+        >
+          <svg class="i"><use href="#close" /></svg>
+        </button>
+        <p class="kicker">PORTFOLIO STADIUM</p>
+        <h2 id="credits-title">Créditos</h2>
+        <p>Música de fondo · <a href="https://opengameart.org/content/boss-battle-theme">Boss Battle Theme, de Cleyton Kauffman (CC0)</a>.</p>
+        <p>
+          Estadio ilustrado con ImageGen. Poké Balls modeladas para esta demo
+          con Three.js (MIT). Tipografías Barlow, Barlow Condensed e IBM Plex
+          Mono (SIL OFL).
+        </p>
+        <p>
+          Las imágenes de Pikachu, Charizard y Gengar proceden de la colección
+          Pokémon HOME de
+          <a href="https://github.com/PokeAPI/sprites">PokéAPI Sprites</a>.
+          Los GIF de los encuentros y los iconos de las bolas también proceden de este repositorio. Personajes y diseños pertenecen a sus respectivos titulares. Concepto
+          de exhibición independiente.
+        </p>
+      </div>
+    </dialog>
+  </body>
+</html>
