@@ -37,6 +37,11 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      AUTH_URL: ${AUTH_URL:-}
+      AUTH_KEYCLOAK_ID: ${AUTH_KEYCLOAK_ID:-}
+      AUTH_KEYCLOAK_ISSUER: ${AUTH_KEYCLOAK_ISSUER:-}
+      AUTH_SECRET: ${AUTH_SECRET:-}
+      AUTH_KEYCLOAK_SECRET: ${AUTH_KEYCLOAK_SECRET:-}
     ports:
       - "127.0.0.1:${NEXT_HOST_PORT:-3000}:3000"
     networks:

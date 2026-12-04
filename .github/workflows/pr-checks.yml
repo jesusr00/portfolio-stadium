@@ -1,11 +1,7 @@
-name: Docker CI/CD
+name: PR checks
 
 on:
   pull_request:
-  push:
-    branches:
-      - main
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -99,6 +95,22 @@ jobs:
           status="$(curl --silent --show-error --max-time 10 --output /dev/null \
             --write-out '%{http_code}' "$origin/api/auth/session")"
           test "$status" = 503
+      - name: Redeploy the same release with Keycloak configured
+        env:
+          AUTH_URL: https://stadium.example.test
+          AUTH_KEYCLOAK_ID: test-client
+          AUTH_KEYCLOAK_ISSUER: https://keycloak.example.test/realms/stadium
+          AUTH_SECRET: test-session-secret
+          AUTH_KEYCLOAK_SECRET: test-client-secret
+        run: |
+          bash scripts/deploy.sh
+          next_id="$(docker compose ps -q next)"
+          astro_id="$(docker compose ps -q astro)"
+          postgres_id="$(docker compose ps -q postgres)"
+          bash scripts/deploy.sh
+          test "$next_id" != "$(docker compose ps -q next)"
+          test "$astro_id" != "$(docker compose ps -q astro)"
+          test "$postgres_id" = "$(docker compose ps -q postgres)"
       - name: Show Docker diagnostics
         if: failure()
         run: |
@@ -107,42 +119,3 @@ jobs:
       - name: Remove the test stack
         if: always()
         run: docker compose down --volumes --remove-orphans
-
-  deploy:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    needs: [workspace, docker_test]
-    runs-on: [self-hosted, linux, ovh]
-    timeout-minutes: 45
-    environment: production
-    concurrency:
-      group: portfolio-stadium-production
-      cancel-in-progress: false
-      queue: max
-    env:
-      COMPOSE_PROJECT_NAME: portfolio-stadium
-      IMAGE_TAG: ${{ github.sha }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - name: Build release images on OVH
-        env:
-          POSTGRES_PASSWORD: build-placeholder
-          DATABASE_URL: postgresql://portfolio_stadium:build-placeholder@postgres:5432/portfolio_stadium
-        run: docker compose build --pull next astro migrate
-      - name: Migrate and deploy
-        env:
-          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
-          NEXT_HOST_PORT: ${{ vars.NEXT_HOST_PORT }}
-          ASTRO_HOST_PORT: ${{ vars.ASTRO_HOST_PORT }}
-        run: |
-          main_sha="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
-          if [[ "$IMAGE_TAG" != "$main_sha" ]]; then
-            printf 'Skipping %s because main has moved to %s.\n' "$IMAGE_TAG" "$main_sha"
-            exit 0
-          fi
-          bash scripts/deploy.sh
