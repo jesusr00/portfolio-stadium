@@ -202,7 +202,7 @@ export async function standings() {
           speciesIndex: sql<number>`(row_number() over (
             order by ${total} desc, lower(${displayName}), ${portfolios.ownerId}
           ) - 1)::int`,
-          hasVotes: sql<boolean>`count(${ratings.stars}) > 0`,
+          totalStars: total,
         })
         .from(portfolios)
         .innerJoin(trainers, eq(trainers.id, portfolios.ownerId))
@@ -210,8 +210,9 @@ export async function standings() {
         .groupBy(portfolios.ownerId, trainers.name, sql`${portfolios}.xmin`)
         .orderBy(sql`random()`)
       const roster = rankingPokemon(
-        rows.length,
-        rows.some((row) => row.hasVotes)
+        [...rows]
+          .sort((a, b) => a.speciesIndex - b.speciesIndex)
+          .map((row) => row.totalStars)
       )
       const entries = rows.map(
         ({ id, name, url, hasPreview, previewVersion, speciesIndex }) => {

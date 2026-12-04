@@ -136,30 +136,62 @@ function reservePokemon(key: string) {
   }
 }
 
-export function rankingPokemon(count: number, hasVotes: boolean) {
-  if (count === 1)
-    return [localPokemon(hasVotes ? stadiumRoster[0] : "Rattata")]
-  if (count <= stadiumRoster.length) {
-    const selected = hasVotes
-      ? sample(stadiumRoster, count)
-      : stadiumRoster.slice(stadiumRoster.length - count)
-    return selected.map(localPokemon)
-  }
-  // Keep every local species. Spread the reserves between them, preserving
-  // both rarity orders and reserving the first and last slots for the endpoints.
-  const available = Math.min(count, stadiumRoster.length + reserveRoster.length)
-  const reserves = sample(reserveRoster, available - stadiumRoster.length)
-  const localSlots = new Map(
-    stadiumRoster.map((key, i) => [
-      Math.round((i * (available - 1)) / (stadiumRoster.length - 1)),
-      key,
-    ])
+const starTiers = [
+  {
+    minimumStars: 30,
+    stadium: stadiumRoster.slice(0, 12),
+    reserves: reserveRoster.slice(0, 42),
+  },
+  {
+    minimumStars: 15,
+    stadium: stadiumRoster.slice(12, 36),
+    reserves: reserveRoster.slice(42, 212),
+  },
+  {
+    minimumStars: 6,
+    stadium: stadiumRoster.slice(36, 50),
+    reserves: reserveRoster.slice(212, 519),
+  },
+  {
+    minimumStars: 1,
+    stadium: stadiumRoster.slice(50, 52),
+    reserves: reserveRoster.slice(519, 623),
+  },
+  {
+    minimumStars: 0,
+    stadium: stadiumRoster.slice(52),
+    reserves: reserveRoster.slice(623),
+  },
+]
+
+export function rankingPokemon(starsByRank: readonly number[]) {
+  const assignmentLimit = Math.min(
+    starsByRank.length,
+    stadiumRoster.length + reserveRoster.length
   )
-  let nextReserve = 0
-  return Array.from({ length: count }, (_, i) => {
-    if (i === count - 1) return localPokemon("Rattata")
-    if (i >= available - 1) return null
-    const key = localSlots.get(i)
-    return key ? localPokemon(key) : reservePokemon(reserves[nextReserve++])
+  let end = 0
+  const assigned = starTiers.flatMap(({ minimumStars, stadium, reserves }) => {
+    const start = end
+    while (end < assignmentLimit && starsByRank[end] >= minimumStars) end++
+    const count = end - start
+    const local = sample(stadium, Math.min(count, stadium.length))
+    const reserve = sample(
+      reserves,
+      Math.min(count - local.length, reserves.length)
+    )
+    const eligible = [
+      ...local.map(localPokemon),
+      ...reserve.map(reservePokemon),
+    ]
+
+    // Reuse species in a crowded tier to keep the star requirement intact.
+    return Array.from(
+      { length: count },
+      (_, i) => eligible[i % eligible.length]
+    )
   })
+  return Array.from(
+    { length: starsByRank.length },
+    (_, i) => assigned[i] ?? null
+  )
 }

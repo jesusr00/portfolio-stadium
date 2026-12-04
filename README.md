@@ -25,23 +25,36 @@ pnpm dev
 ```
 
 Open the Aspire dashboard to find Astro and the PostgreSQL connection URI.
-Apply the league migrations with `pnpm db:migrate` as described below before
-signing in. Next.js runs at `http://localhost:3000` and Keycloak runs at
+On startup, the `db-migrate` resource applies pending migrations before Next.js
+starts. Check its logs in the dashboard if Next.js is waiting for migrations.
+Next.js runs at `http://localhost:3000` and the local Keycloak runs at
 `http://localhost:8080`. Use `/api/health/db` to check database connectivity.
 
 Open the Keycloak admin console and use its bootstrap administrator credentials
 from the Keycloak resource in Aspire. In the `portfolio-stadium` realm, create a
-user and set a password under **Credentials**. The user's Keycloak username is
-their display name in the league. The landing page's sign-in button opens
+user, fill in **First name**, and set a password under **Credentials**. The
+league uses the first name from Keycloak's OpenID Connect profile as the user's
+display name. The landing page's sign-in button opens
 Keycloak directly. Opening a protected league page as a guest also opens
 Keycloak and returns the user to that page after sign-in. Signing out clears
 the Portfolio Stadium session while the Keycloak SSO session may remain active.
+Better Auth stores application sessions in PostgreSQL. After upgrading from
+Auth.js, sign in again to create a new session. Existing trainers and league
+records stay associated with the Keycloak issuer and subject.
 
 Aspire imports the realm when Keycloak first creates it. The realm and users
 persist in its volume. If you change the client secret later, update the client
 in Keycloak and the matching Aspire secret together, then restart the app.
 The local Aspire HTTP profile disables the container tunnel. Docker uses its
 regular host networking for container-to-host connections.
+
+To use an external Keycloak with Aspire, set the five authentication variables
+listed below in `apps/next-web/.env.local` and keep
+`AUTH_URL=http://localhost:3000`. Register
+`http://localhost:3000/api/auth/callback/keycloak` on the external client.
+Restart Aspire after changing the issuer. Aspire starts its local Keycloak
+when the file omits `AUTH_KEYCLOAK_ISSUER` or sets it to the built-in issuer
+`http://localhost:8080/realms/portfolio-stadium`.
 
 Run `pnpm dev:apps` to start both web apps through Turbo. To connect Next.js to
 existing services in this mode, set `DATABASE_URL` and the authentication
@@ -55,9 +68,9 @@ Run `pnpm aspire:check` to regenerate the Aspire SDK and type-check the AppHost.
 ## Database migrations
 
 Define tables in `packages/db/src/schema.ts` and run `pnpm db:generate` to
-generate SQL in `packages/db/drizzle`. To apply generated migrations, export
-`DATABASE_URL` for the target database and run `pnpm db:migrate`. For local
-development, use the connection URI from the `db` resource in Aspire.
+generate SQL in `packages/db/drizzle`. Restart Aspire to apply new migrations
+to its database. To migrate a database outside Aspire, export `DATABASE_URL`
+for that database and run `pnpm db:migrate`.
 
 ## Production on OVH
 
@@ -172,14 +185,14 @@ import { Button } from "@workspace/ui/components/button"
 ## Portfolio league in Next.js
 
 Apply the database migrations before starting Next.js. The server assigns Pokémon
-by total stars, using names and participant IDs to break ties for species
-assignment. The landing page, voting page and
+in tiers based on each portfolio's total stars. A portfolio starts with a common
+Pokémon and qualifies for stronger species at 1, 6, 15, and 30 stars. The server
+uses names and participant IDs to break ties for species assignment. The landing page, voting page and
 `GET /api/standings` expose shuffled portfolios and their Pokémon. Score totals
 and positions stay on the server. Live updates preserve each visit's initial draw.
-Small leagues draw from 54 stadium species, including Mega Rayquaza and Rattata. Larger leagues add
-species from the first six generations, up to all 721. If the field exceeds
-721 entrants, excess participants retain their scores and Rattata is reserved
-for the lowest internal position.
+Each tier favors stadium species and draws additional species from the first
+six generations. A tier can repeat species when its roster is exhausted. If the
+field exceeds 721 entrants, additional participants retain their scores.
 The 54 stadium animations, portraits and cries are served locally. The two
 additional battle animations use PokéAPI's Legends: Z-A Mega Rayquaza and
 Let's Go Rattata sprites, with cries from PokéAPI's latest collection.
