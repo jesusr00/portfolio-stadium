@@ -1,6 +1,9 @@
 import { sql } from "drizzle-orm"
 import {
   check,
+  boolean,
+  customType,
+  integer,
   index,
   pgTable,
   primaryKey,
@@ -37,6 +40,8 @@ export const portfolios = pgTable("portfolios", {
     .primaryKey()
     .references(() => trainers.id, { onDelete: "cascade" }),
   url: text("url").notNull(),
+  publishedName: text("published_name"),
+  preview: customType<{ data: Buffer }>({ dataType: () => "bytea" })("preview"),
 })
 
 export const ballots = pgTable(
@@ -90,5 +95,32 @@ export const feedback = pgTable(
       "feedback_comment_length",
       sql`char_length(btrim(${t.comment})) between 1 and 2000`
     ),
+  ]
+)
+
+export const competition = pgTable(
+  "competition",
+  {
+    id: integer("id").primaryKey(),
+    closed: boolean("closed").notNull().default(false),
+  },
+  (t) => [check("single_competition", sql`${t.id} = 1`)]
+)
+
+export const ratings = pgTable(
+  "ratings",
+  {
+    voterId: uuid("voter_id")
+      .notNull()
+      .references(() => trainers.id),
+    recipientId: uuid("recipient_id")
+      .notNull()
+      .references(() => portfolios.ownerId),
+    stars: integer("stars").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.voterId, t.recipientId] }),
+    check("rating_range", sql`${t.stars} between 1 and 5`),
+    check("rating_other_portfolio", sql`${t.voterId} <> ${t.recipientId}`),
   ]
 )

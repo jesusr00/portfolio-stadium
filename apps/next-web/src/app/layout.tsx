@@ -80,7 +80,9 @@ export default async function RootLayout({
           preload="none"
         />
         <Script src="/estadio/music.js" strategy="afterInteractive" />
-        <main id="contenido">{children}</main>
+        <main id="contenido" tabIndex={-1}>
+          {children}
+        </main>
         <footer>
           <div className="wrap league-footer">
             <span>Avangenio · Liga interna</span>

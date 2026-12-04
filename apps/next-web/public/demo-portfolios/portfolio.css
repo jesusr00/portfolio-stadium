@@ -1,0 +1,57 @@
+@font-face {
+  font-family: Barlow;
+  src: url("/estadio/assets/fonts/body.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: Barlow;
+  src: url("/estadio/assets/fonts/body-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 1.15rem/1.5 Barlow, sans-serif;
+}
+main {
+  width: min(90%, 68rem);
+  margin: auto;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-block: 1.25rem;
+  border-bottom: 2px solid;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+section {
+  border-bottom: 1px solid;
+  padding-block: clamp(2rem, 1rem + 4vw, 4.5rem);
+}
+h1, h2, p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(3.5rem, 2rem + 8vw, 8.5rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  margin-block: 0.2em;
+}
+h2 {
+  font-size: clamp(2rem, 1.3rem + 3vw, 4rem);
+  line-height: 1.12;
+  margin-bottom: 0.2em;
+}
+p {
+  max-width: 52ch;
+}

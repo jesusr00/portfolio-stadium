@@ -328,6 +328,9 @@
     source.start(start)
   }
   const summoned = field.querySelector(".summoned-pokemon")
+  const still = document.createElement("canvas")
+  still.className = "summoned-pokemon encounter-still"
+  summoned.after(still)
   const trails = field.querySelector(".capture-trails")
   for (let i = 0; i < 14; i++) {
     const streak = document.createElement("i")
@@ -370,6 +373,10 @@
       return
     }
     if (activeRelease !== release) return
+    // Draw the sprite's first frame so the portable demo can use the same asset offline.
+    still.width = image.naturalWidth
+    still.height = image.naturalHeight
+    still.getContext("2d")?.drawImage(image, 0, 0)
     summoned.src = image.src
     summoned.dataset.species = name
     status.textContent = "¡" + name + "!"
@@ -774,7 +781,7 @@
       yaw * (1 - open) - 0.62 * open,
       -0.045 + recoil + 0.2 * open
     )
-    const hover = reduced ? 0 : Math.sin(time * 1.18) * 0.055
+    const hover = reduced ? 0 : Math.sin(time * Math.PI / 2) * 0.055
     ball.position.y = hover - 1.12 * open
     renderer.render(scene, camera)
   }
@@ -782,7 +789,7 @@
     frame = 0
     if (!visible || document.hidden || canvas.hidden) return
     const delta = previous ? Math.min(now - previous, 125) : 0
-    time += delta / 1000
+    time = Math.min(4, time + delta / 1000)
     // Sample the shell and its composited particle effects on the same frame.
     if (summonTime !== null && !reducedMotion.matches) {
       summonTime += delta
@@ -791,7 +798,8 @@
     }
     previous = now
     draw()
-    if (!reducedMotion.matches) frame = requestAnimationFrame(animate)
+    if (!reducedMotion.matches && (time < 4 || summonTime !== null))
+      frame = requestAnimationFrame(animate)
   }
   function refresh() {
     if (frame) cancelAnimationFrame(frame)
@@ -818,9 +826,12 @@
       part.material.opacity = modelWeights[type]
       part.visible = modelWeights[type] > 0
     })
-    if (reducedMotion.matches) draw()
+    if (!frame) draw()
   }
-  poseChanged = draw
+  poseChanged = () => {
+    draw()
+    if (summonTime !== null && !frame && !reducedMotion.matches) refresh()
+  }
   changeShell()
   resize()
   field.classList.add("rendered")

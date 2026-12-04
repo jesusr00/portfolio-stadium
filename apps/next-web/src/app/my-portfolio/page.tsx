@@ -1,8 +1,7 @@
-import Link from "next/link"
-import { findPortfolio, receivedFeedback } from "@workspace/db/league"
+import { findPortfolio, receivedFeedback, isClosed } from "@workspace/db/league"
 import { ArenaPage } from "@/components/arena-page"
 import { requireTrainer } from "@/lib/session"
-import { savePortfolio } from "../actions"
+import { PortfolioEditor } from "@/components/portfolio-editor"
 
 export const metadata = { title: "Mi porfolio" }
 export default async function MyPortfolio({
@@ -10,63 +9,29 @@ export default async function MyPortfolio({
 }: PageProps<"/my-portfolio">) {
   const trainer = await requireTrainer("/my-portfolio")
   const query = await searchParams
-  const [entry, comments] = await Promise.all([
+  const [entry, comments, closed] = await Promise.all([
     findPortfolio(trainer.id),
     receivedFeedback(trainer.id),
+    isClosed(),
   ])
   return (
     <ArenaPage
       theme="electric"
       title="Mi porfolio"
-      intro="Inscribe tu porfolio y lee los comentarios de tus compañeros."
+      intro={
+        closed
+          ? "Consulta tu inscripción y el feedback que recibiste."
+          : "Inscribe tu porfolio y lee los comentarios de tus compañeros."
+      }
     >
       <div className="league-columns">
-        <form className="league-panel editor" action={savePortfolio}>
-          <p className="kicker">PARTICIPANTE · {trainer.name}</p>
-          <h2>{entry ? "Editar mi enlace" : "Inscribir mi porfolio"}</h2>
-          <label htmlFor="url">URL de tu porfolio</label>
-          <input
-            id="url"
-            name="url"
-            type="url"
-            autoComplete="url"
-            required
-            maxLength={2048}
-            defaultValue={entry?.url}
-            placeholder="https://mi-porfolio.com"
-            aria-invalid={query.error === "url"}
-          />
-          {query.error === "url" && (
-            <p role="alert">
-              Introduce un enlace web válido que empiece por https:// o http://.
-            </p>
-          )}
-          {query.guardado === "1" && (
-            <p className="notice" role="status">
-              Tu porfolio está guardado en la liga.
-            </p>
-          )}
-          <div className="panel-actions">
-            <button className="primary" type="submit">
-              {entry ? "Guardar cambios" : "Guardar porfolio"}
-            </button>
-            {entry && (
-              <a
-                className="inline-link"
-                href={entry.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Abrir mi porfolio ↗
-              </a>
-            )}
-          </div>
-          {entry && (
-            <Link className="inline-link" href="/vote">
-              Ver los porfolios de la liga →
-            </Link>
-          )}
-        </form>
+        <PortfolioEditor
+          key={entry?.previewVersion ?? "new"}
+          trainer={trainer}
+          entry={entry}
+          closed={closed}
+          saved={query.guardado === "1"}
+        />
         <section className="league-panel inbox" aria-labelledby="inbox-title">
           <h2 id="inbox-title">Feedback recibido</h2>
           {comments.length ? (
@@ -90,9 +55,11 @@ export default async function MyPortfolio({
             </ul>
           ) : (
             <p>
-              {entry
-                ? "Todavía no has recibido comentarios."
-                : "Inscribe tu porfolio para que tus compañeros puedan dejarte comentarios."}
+              {closed
+                ? "No recibiste comentarios durante la competencia."
+                : entry
+                  ? "Todavía no has recibido comentarios."
+                  : "Inscribe tu porfolio para que tus compañeros puedan dejarte comentarios."}
             </p>
           )}
         </section>

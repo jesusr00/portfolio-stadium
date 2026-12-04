@@ -171,15 +171,43 @@ import { Button } from "@workspace/ui/components/button"
 
 ## Portfolio league in Next.js
 
-The landing page is public. After signing in through Keycloak, participants
-can register their portfolio and read received comments at `/my-portfolio`, rank
-three other portfolios at `/vote`, and send comments at `/feedback`. The previous
-Spanish URLs redirect to their current destinations, including `/puntos` to
-`/feedback`.
+Apply the database migrations before starting Next.js. The server assigns Pokémon
+by total stars, using names and participant IDs to break ties for species
+assignment. The landing page, voting page and
+`GET /api/standings` expose shuffled portfolios and their Pokémon. Score totals
+and positions stay on the server. Live updates preserve each visit's initial draw.
+Small leagues draw from 54 stadium species, including Mega Rayquaza and Rattata. Larger leagues add
+species from the first six generations, up to all 721. If the field exceeds
+721 entrants, excess participants retain their scores and Rattata is reserved
+for the lowest internal position.
+The 54 stadium animations, portraits and cries are served locally. The two
+additional battle animations use PokéAPI's Legends: Z-A Mega Rayquaza and
+Let's Go Rattata sprites, with cries from PokéAPI's latest collection.
+Reserve species use the Pokémon Showdown battle sprite, portrait and cry
+collections. The rank order and species names live in
+`packages/db/src/rank-pokemon.ts`.
+Hover or activate a species to hear its cry. Browsers that block hover audio
+until the first interaction allow activation through the same button.
 
-Existing demo profiles, portfolios, ballots, and feedback remain in PostgreSQL.
-Each Keycloak account gets a new league profile on first sign-in. Matching a
-demo alias leaves ownership of the demo data with the original profile.
+Published portfolios can include a JPG, PNG, or WebP screenshot up to 5 MiB.
+The server resizes the image and stores it in PostgreSQL. The standings and voting
+pages link to each portfolio with its uploaded preview, a cached Open Graph image
+from the public website, or a placeholder. Votes can be added, changed or removed
+from either page. PostgreSQL notifications and a shared server-sent events stream
+refresh visible rankings after a vote commits. A five-second poll covers
+interruptions to the stream.
+
+To enable the organizer control, pass `COMPETITION_ORGANIZER_SUBJECT` to the Next.js
+process alongside the Keycloak configuration. Use the organizer's OIDC `sub`
+from the configured issuer. On OVH include it in the runtime Compose override.
+Sign in with that account and confirm **Cerrar competencia** on the landing page
+to permanently close submissions, ratings, and feedback for this edition.
+
+After corporate sign-in, participants can register a portfolio and read received
+comments at `/my-portfolio`, rate up to three other portfolios at `/vote`, and
+send or edit their own comments at `/feedback`. The previous Spanish routes
+redirect to their current destinations. The stars competition starts at zero.
+The original ballots table is retained for compatibility during deployment.
 
 The previous HTML demo is available in Astro. Export it to
 `dist/portfolio-stadium.html` with `node scripts/export-demo.mjs`.

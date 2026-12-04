@@ -1,7 +1,14 @@
-import { asc, desc, eq, inArray, sql } from "drizzle-orm"
+import { and, asc, desc, eq, sql } from "drizzle-orm"
 
+import { rankingPokemon } from "./rank-pokemon.ts"
 import { getDb } from "./index.ts"
-import { ballots, feedback, portfolios, trainers } from "./schema.ts"
+import {
+  competition,
+  ratings,
+  feedback,
+  portfolios,
+  trainers,
+} from "./schema.ts"
 
 export async function upsertTrainer(
   authIssuer: string,
@@ -19,60 +26,214 @@ export async function upsertTrainer(
   return trainer
 }
 
+type Transaction = Parameters<
+  Parameters<ReturnType<typeof getDb>["transaction"]>[0]
+>[0]
+
+async function whileOpen<T>(write: (tx: Transaction) => Promise<T>) {
+  return getDb().transaction(async (tx) => {
+    const [state] = await tx
+      .select()
+      .from(competition)
+      .where(eq(competition.id, 1))
+      .for("share")
+    if (!state || state.closed) return "closed" as const
+    return write(tx)
+  })
+}
+
+export async function isClosed() {
+  const [state] = await getDb()
+    .select()
+    .from(competition)
+    .where(eq(competition.id, 1))
+  return state.closed
+}
+
+export async function isOrganizer(id: string) {
+  const issuer = process.env.AUTH_KEYCLOAK_ISSUER
+  const subject = process.env.COMPETITION_ORGANIZER_SUBJECT
+  if (!issuer || !subject) return false
+  const [match] = await getDb()
+    .select({ id: trainers.id })
+    .from(trainers)
+    .where(
+      and(
+        eq(trainers.id, id),
+        eq(trainers.authIssuer, issuer),
+        eq(trainers.authSubject, subject)
+      )
+    )
+  return Boolean(match)
+}
+
+export async function closeCompetition(id: string) {
+  if (!(await isOrganizer(id))) return false
+  await getDb().transaction(async (tx) => {
+    await tx
+      .update(competition)
+      .set({ closed: true })
+      .where(eq(competition.id, 1))
+    await tx.execute(sql`notify stadium_standings`)
+  })
+  return true
+}
+
+const hasPreview = sql<boolean>`${portfolios.preview} is not null`
+const previewVersion = sql<string>`${portfolios}.xmin::text`
+
 export async function findPortfolio(ownerId: string) {
   const [entry] = await getDb()
-    .select()
+    .select({ url: portfolios.url, hasPreview, previewVersion })
     .from(portfolios)
     .where(eq(portfolios.ownerId, ownerId))
   return entry ?? null
 }
 
-export async function putPortfolio(ownerId: string, url: string) {
-  await getDb()
-    .insert(portfolios)
-    .values({ ownerId, url })
-    .onConflictDoUpdate({ target: portfolios.ownerId, set: { url } })
+export async function getPreview(ownerId: string) {
+  const [entry] = await getDb()
+    .select({ image: portfolios.preview })
+    .from(portfolios)
+    .where(eq(portfolios.ownerId, ownerId))
+  return entry?.image
 }
+
+export async function putPortfolio(
+  ownerId: string,
+  publishedName: string,
+  url: string,
+  preview?: Buffer
+) {
+  return whileOpen(async (tx) => {
+    const values = { url, publishedName, preview }
+    await tx
+      .insert(portfolios)
+      .values({ ownerId, ...values })
+      .onConflictDoUpdate({ target: portfolios.ownerId, set: values })
+    await tx.execute(sql`notify stadium_standings`)
+  })
+}
+
+const displayName = sql<string>`coalesce(${portfolios.publishedName}, ${trainers.name})`
 
 export async function listPortfolios() {
   return getDb()
-    .select({ id: trainers.id, name: trainers.name, url: portfolios.url })
+    .select({
+      id: trainers.id,
+      name: displayName,
+      url: portfolios.url,
+      hasPreview,
+    })
     .from(portfolios)
     .innerJoin(trainers, eq(trainers.id, portfolios.ownerId))
-    .orderBy(
-      asc(sql`coalesce(${trainers.aliasKey}, lower(${trainers.name}))`),
-      asc(trainers.id)
-    )
+    .orderBy(asc(displayName), asc(trainers.id))
 }
 
-export async function findBallot(voterId: string) {
-  const [ballot] = await getDb()
-    .select()
-    .from(ballots)
-    .where(eq(ballots.voterId, voterId))
-  return ballot ?? null
+export async function myRatings(voterId: string) {
+  return getDb()
+    .select({ recipientId: ratings.recipientId, stars: ratings.stars })
+    .from(ratings)
+    .where(eq(ratings.voterId, voterId))
 }
 
-export async function putBallot(
+export async function ratePortfolio(
   voterId: string,
-  choices: [string, string, string]
+  recipientId: string,
+  stars: number | null
 ) {
-  if (new Set(choices).size !== 3 || choices.includes(voterId)) return false
-  const entries = await getDb()
-    .select({ id: portfolios.ownerId })
-    .from(portfolios)
-    .where(inArray(portfolios.ownerId, choices))
-  if (entries.length !== 3) return false
-  const [first, second, third] = choices
-  await getDb()
-    .insert(ballots)
-    .values({ voterId, first, second, third })
-    .onConflictDoUpdate({
-      target: ballots.voterId,
-      set: { first, second, third },
-    })
-  return true
+  if (
+    voterId === recipientId ||
+    (stars !== null && (!Number.isInteger(stars) || stars < 1 || stars > 5))
+  )
+    return "invalid"
+  return whileOpen(async (tx) => {
+    await tx
+      .select({ id: trainers.id })
+      .from(trainers)
+      .where(eq(trainers.id, voterId))
+      .for("update")
+    const match = and(
+      eq(ratings.voterId, voterId),
+      eq(ratings.recipientId, recipientId)
+    )
+    if (stars === null) {
+      await tx.delete(ratings).where(match)
+      await tx.execute(sql`notify stadium_standings`)
+      return "saved"
+    }
+    const [target] = await tx
+      .select({ id: portfolios.ownerId })
+      .from(portfolios)
+      .where(eq(portfolios.ownerId, recipientId))
+    if (!target) return "invalid"
+    const current = await tx
+      .select({ id: ratings.recipientId })
+      .from(ratings)
+      .where(eq(ratings.voterId, voterId))
+    if (current.length >= 3 && !current.some((r) => r.id === recipientId))
+      return "limit"
+    await tx
+      .insert(ratings)
+      .values({ voterId, recipientId, stars })
+      .onConflictDoUpdate({
+        target: [ratings.voterId, ratings.recipientId],
+        set: { stars },
+      })
+    await tx.execute(sql`notify stadium_standings`)
+    return "saved"
+  })
 }
+
+export async function standings() {
+  return getDb().transaction(
+    async (tx) => {
+      const [state] = await tx
+        .select({ closed: competition.closed })
+        .from(competition)
+      const total = sql<number>`coalesce(sum(${ratings.stars}),0)::int`
+      const rows = await tx
+        .select({
+          id: portfolios.ownerId,
+          name: displayName,
+          url: portfolios.url,
+          hasPreview,
+          previewVersion,
+          // Assign species in score order before shuffling the public rows.
+          speciesIndex: sql<number>`(row_number() over (
+            order by ${total} desc, lower(${displayName}), ${portfolios.ownerId}
+          ) - 1)::int`,
+          hasVotes: sql<boolean>`count(${ratings.stars}) > 0`,
+        })
+        .from(portfolios)
+        .innerJoin(trainers, eq(trainers.id, portfolios.ownerId))
+        .leftJoin(ratings, eq(ratings.recipientId, portfolios.ownerId))
+        .groupBy(portfolios.ownerId, trainers.name, sql`${portfolios}.xmin`)
+        .orderBy(sql`random()`)
+      const roster = rankingPokemon(
+        rows.length,
+        rows.some((row) => row.hasVotes)
+      )
+      const entries = rows.map(
+        ({ id, name, url, hasPreview, previewVersion, speciesIndex }) => {
+          const media = roster[speciesIndex]
+          return {
+            id,
+            name,
+            url,
+            hasPreview,
+            previewVersion,
+            pokemon: media?.name ?? null,
+            media,
+          }
+        }
+      )
+      return { ...state, entries }
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" }
+  )
+}
+
+export type Standings = Awaited<ReturnType<typeof standings>>
 
 export async function receivedFeedback(recipientId: string) {
   return getDb()
@@ -100,7 +261,7 @@ export async function addFeedback(
   comment: string
 ) {
   if (authorId === recipientId) return false
-  return getDb().transaction(async (tx) => {
+  return whileOpen(async (tx) => {
     const [recipient] = await tx
       .select({ id: portfolios.ownerId })
       .from(portfolios)
@@ -114,5 +275,38 @@ export async function addFeedback(
         target: [feedback.authorId, feedback.submissionId],
       })
     return true
+  })
+}
+
+export async function sentFeedback(authorId: string) {
+  return getDb()
+    .select({
+      submissionId: feedback.submissionId,
+      recipient: trainers.name,
+      comment: feedback.comment,
+    })
+    .from(feedback)
+    .innerJoin(trainers, eq(trainers.id, feedback.recipientId))
+    .where(eq(feedback.authorId, authorId))
+    .orderBy(desc(feedback.createdAt))
+}
+
+export async function editFeedback(
+  authorId: string,
+  submissionId: string,
+  comment: string
+) {
+  return whileOpen(async (tx) => {
+    const updated = await tx
+      .update(feedback)
+      .set({ comment })
+      .where(
+        and(
+          eq(feedback.authorId, authorId),
+          eq(feedback.submissionId, submissionId)
+        )
+      )
+      .returning({ id: feedback.submissionId })
+    return updated.length === 1
   })
 }
