@@ -18,6 +18,58 @@
   position: relative;
   z-index: 2;
 }
+.sign-in-control {
+  display: inline-grid;
+}
+.sign-in-control > .primary,
+.sign-in-spinner {
+  grid-area: 1 / 1;
+}
+.sign-in-control > .primary {
+  display: grid;
+  place-items: center;
+}
+.sign-in-control > .primary > span {
+  grid-area: 1 / 1;
+}
+.sign-in-control > .primary > [aria-hidden="true"] {
+  visibility: hidden;
+}
+.sign-in-control > .primary > :last-child {
+  padding-inline-start: calc(var(--space-3) + var(--space-2));
+}
+.sign-in-control > .primary:disabled {
+  cursor: wait;
+}
+.sign-in-spinner {
+  --spinner-stroke: 2px;
+  appearance: none;
+  place-self: center start;
+  inline-size: var(--space-3);
+  block-size: var(--space-3);
+  margin-inline-start: var(--space-3);
+  border: var(--spinner-stroke) solid var(--bg);
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  background: none;
+  pointer-events: none;
+}
+.sign-in-spinner::-webkit-progress-bar {
+  display: none;
+}
+.sign-in-spinner::-moz-progress-bar {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sign-in-spinner {
+    animation: sign-in-spin 800ms linear infinite;
+  }
+}
+@keyframes sign-in-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
 .stadium-app .account,
 .panel-actions {
   display: flex;

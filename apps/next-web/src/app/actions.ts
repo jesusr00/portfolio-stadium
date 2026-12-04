@@ -2,6 +2,7 @@
 
 import sharp from "sharp"
 import { randomUUID } from "node:crypto"
+import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import {
@@ -13,7 +14,7 @@ import {
   standings,
   myRatings,
 } from "@workspace/db/league"
-import { isAuthConfigured, signOut } from "@/auth"
+import { getAuth } from "@/auth"
 import { requireTrainer, startSignIn } from "@/lib/session"
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -23,8 +24,8 @@ export async function login() {
 }
 
 export async function logout() {
-  if (!isAuthConfigured()) redirect("/")
-  await signOut({ redirectTo: "/" })
+  await getAuth()?.api.signOut({ headers: await headers() })
+  redirect("/")
 }
 
 type PortfolioError = { field: "url" | "preview"; message: string } | null

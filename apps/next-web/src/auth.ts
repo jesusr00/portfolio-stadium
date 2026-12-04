@@ -1,61 +1,129 @@
+import "server-only"
+
+import { createHash } from "node:crypto"
+import { getDb } from "@workspace/db"
 import { upsertTrainer } from "@workspace/db/league"
-import NextAuth, { type DefaultSession } from "next-auth"
-import Keycloak from "next-auth/providers/keycloak"
+import {
+  authAccounts,
+  authSessions,
+  authUsers,
+  authVerifications,
+} from "@workspace/db/schema"
+import { betterAuth } from "better-auth"
+import { drizzleAdapter } from "better-auth/adapters/drizzle"
+import { APIError } from "better-auth/api"
+import { nextCookies } from "better-auth/next-js"
+import { genericOAuth, keycloak } from "better-auth/plugins/generic-oauth"
 
-declare module "next-auth" {
-  interface Session {
-    user: DefaultSession["user"] & { id?: string }
-  }
+function identityKey(issuer: string, subject: string) {
+  return createHash("sha256")
+    .update(JSON.stringify([issuer, subject]))
+    .digest("hex")
 }
 
-export function isAuthConfigured() {
-  return Boolean(
-    process.env.AUTH_URL &&
-    process.env.AUTH_SECRET &&
-    process.env.AUTH_KEYCLOAK_ID &&
-    process.env.AUTH_KEYCLOAK_SECRET &&
-    process.env.AUTH_KEYCLOAK_ISSUER
-  )
+function createAuth({
+  baseURL,
+  secret,
+  issuer,
+  clientId,
+  clientSecret,
+}: {
+  baseURL: string
+  secret: string
+  issuer: string
+  clientId: string
+  clientSecret: string
+}) {
+  return betterAuth({
+    baseURL,
+    secret,
+    database: drizzleAdapter(getDb(), {
+      provider: "pg",
+      schema: {
+        user: authUsers,
+        session: authSessions,
+        account: authAccounts,
+        verification: authVerifications,
+      },
+      transaction: true,
+    }),
+    onAPIError: { errorURL: new URL("/?error=signin", baseURL).href },
+    session: { expiresIn: 30 * 24 * 60 * 60, disableSessionRefresh: true },
+    account: {
+      accountLinking: { enabled: false },
+      encryptOAuthTokens: true,
+    },
+    user: {
+      additionalFields: { trainerId: { type: "string", required: true } },
+    },
+    plugins: [
+      genericOAuth({
+        config: [
+          {
+            ...keycloak({
+              issuer,
+              clientId,
+              clientSecret,
+              pkce: true,
+              disableProviderLogout: true,
+              overrideUserInfo: true,
+            }),
+            requireIdTokenVerification: true,
+            accountSubject: ({ profile }) =>
+              typeof profile.sub === "string" && profile.sub
+                ? identityKey(issuer, profile.sub)
+                : "",
+            async mapProfileToUser(profile) {
+              const { sub, iss, given_name } = profile
+              if (
+                typeof sub !== "string" ||
+                !sub ||
+                (iss !== undefined && iss !== issuer)
+              ) {
+                throw new APIError("UNAUTHORIZED", {
+                  message: "Invalid Keycloak identity",
+                })
+              }
+
+              const firstName =
+                typeof given_name === "string" ? given_name.trim() : ""
+              const trainer = await upsertTrainer(
+                issuer,
+                sub,
+                firstName || "Participante"
+              )
+              return {
+                name: trainer.name,
+                trainerId: trainer.id,
+                // Better Auth requires an email. League identity comes from the issuer and subject.
+                email: `${identityKey(issuer, sub)}@auth.invalid`,
+                emailVerified: false,
+              }
+            },
+          },
+        ],
+      }),
+      nextCookies(),
+    ],
+  })
 }
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
-  providers: [Keycloak({ checks: ["pkce", "state", "nonce"] })],
-  session: { strategy: "jwt" },
-  pages: { signIn: "/sign-in", error: "/" },
-  callbacks: {
-    async jwt({ token, account, profile, user }) {
-      if (account) {
-        const issuer = process.env.AUTH_KEYCLOAK_ISSUER
-        if (
-          account.provider !== "keycloak" ||
-          !account.providerAccountId ||
-          !issuer
-        ) {
-          return null
-        }
-        const username = profile?.preferred_username
-        const name =
-          typeof username === "string" && username
-            ? username
-            : user.name || "Participante"
-        const trainer = await upsertTrainer(
-          issuer,
-          account.providerAccountId,
-          name
-        )
-        token.trainerId = trainer.id
-        token.name = trainer.name
-      }
-      return typeof token.trainerId === "string" ? token : null
-    },
-    session({ session, token }) {
-      return {
-        expires: session.expires,
-        user: {
-          id: typeof token.trainerId === "string" ? token.trainerId : undefined,
-          name: token.name,
-        },
-      }
-    },
-  },
-})
+let auth: ReturnType<typeof createAuth> | undefined
+
+export function getAuth() {
+  const {
+    AUTH_URL: baseURL,
+    AUTH_SECRET: secret,
+    AUTH_KEYCLOAK_ISSUER: issuer,
+    AUTH_KEYCLOAK_ID: clientId,
+    AUTH_KEYCLOAK_SECRET: clientSecret,
+  } = process.env
+  if (!baseURL || !secret || !issuer || !clientId || !clientSecret) return null
+  return (auth ??= createAuth({
+    baseURL,
+    secret,
+    issuer,
+    clientId,
+    clientSecret,
+  }))
+}
