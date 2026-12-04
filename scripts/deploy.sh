@@ -32,8 +32,21 @@ case "${1:-deploy}" in
     ;;
 esac
 
-docker compose up -d --wait --wait-timeout 120 --no-deps --no-build --pull never next astro
+docker compose up -d --wait --wait-timeout 120 --no-deps --no-build --pull never --force-recreate next astro
 
 curl --fail --silent --show-error --noproxy 127.0.0.1 --max-time 10 "http://127.0.0.1:${NEXT_HOST_PORT:-3000}/" >/dev/null
 curl --fail --silent --show-error --noproxy 127.0.0.1 --max-time 10 "http://127.0.0.1:${NEXT_HOST_PORT:-3000}/api/health/db" >/dev/null
 curl --fail --silent --show-error --noproxy 127.0.0.1 --max-time 10 "http://127.0.0.1:${ASTRO_HOST_PORT:-4321}/" >/dev/null
+
+if [[ -n "${AUTH_URL:-}" ]]; then
+  curl --fail --silent --show-error --noproxy 127.0.0.1 --max-time 10 \
+    "http://127.0.0.1:${NEXT_HOST_PORT:-3000}/api/auth/providers" |
+    node --input-type=module -e '
+      import assert from "node:assert/strict"
+      import { readFileSync } from "node:fs"
+      const { keycloak } = JSON.parse(readFileSync(0, "utf8"))
+      assert.equal(keycloak?.callbackUrl, new URL("/api/auth/callback/keycloak", process.env.AUTH_URL).href)
+    '
+fi
+
+docker compose ps --format 'table {{.Service}}\t{{.ID}}\t{{.Image}}\t{{.Status}}' next astro

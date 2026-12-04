@@ -1,0 +1,61 @@
+name: Deploy production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, ovh]
+    timeout-minutes: 45
+    environment: production
+    concurrency:
+      group: portfolio-stadium-production
+      cancel-in-progress: false
+    env:
+      COMPOSE_PROJECT_NAME: portfolio-stadium
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build release images on OVH
+        env:
+          POSTGRES_PASSWORD: build-placeholder
+          DATABASE_URL: postgresql://portfolio_stadium:build-placeholder@postgres:5432/portfolio_stadium
+        run: docker compose build --pull next astro migrate
+      - name: Migrate and deploy
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          AUTH_URL: ${{ vars.AUTH_URL }}
+          AUTH_KEYCLOAK_ID: ${{ vars.AUTH_KEYCLOAK_ID }}
+          AUTH_KEYCLOAK_ISSUER: ${{ vars.AUTH_KEYCLOAK_ISSUER }}
+          AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+          AUTH_KEYCLOAK_SECRET: ${{ secrets.AUTH_KEYCLOAK_SECRET }}
+          NEXT_HOST_PORT: ${{ vars.NEXT_HOST_PORT }}
+          ASTRO_HOST_PORT: ${{ vars.ASTRO_HOST_PORT }}
+        run: |
+          main_sha="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
+          if [[ "$IMAGE_TAG" != "$main_sha" ]]; then
+            echo '::error::This commit is no longer the tip of main. Run Deploy production on main to deploy the current commit.'
+            exit 1
+          fi
+          : "${AUTH_URL:?Set AUTH_URL in production}"
+          : "${AUTH_KEYCLOAK_ID:?Set AUTH_KEYCLOAK_ID in production}"
+          : "${AUTH_KEYCLOAK_ISSUER:?Set AUTH_KEYCLOAK_ISSUER in production}"
+          : "${AUTH_SECRET:?Set AUTH_SECRET in production}"
+          : "${AUTH_KEYCLOAK_SECRET:?Set AUTH_KEYCLOAK_SECRET in production}"
+          bash scripts/deploy.sh
