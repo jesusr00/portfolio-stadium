@@ -77,6 +77,28 @@ jobs:
         run: docker compose build next astro migrate
       - name: Run migrations and check the test apps
         run: bash scripts/deploy.sh
+      - name: Check league routes without authentication configuration
+        run: |
+          origin="http://127.0.0.1:${NEXT_HOST_PORT}"
+          for route in my-portfolio vote feedback; do
+            actual="$(curl --silent --show-error --max-time 10 --output /dev/null \
+              --write-out '%{http_code} %{redirect_url}' "$origin/$route")"
+            test "$actual" = "307 $origin/sign-in?volver=%2F$route"
+          done
+          for pair in acceso:sign-in mi-porfolio:my-portfolio votacion:vote puntos:feedback; do
+            source="${pair%:*}"
+            destination="${pair#*:}"
+            actual="$(curl --silent --show-error --max-time 10 --output /dev/null \
+              --write-out '%{http_code} %{redirect_url}' "$origin/$source")"
+            test "$actual" = "308 $origin/$destination"
+          done
+          actual="$(curl --silent --show-error --max-time 10 --output /dev/null \
+            --write-out '%{http_code} %{redirect_url}' "$origin/sign-in")"
+          test "$actual" = "307 $origin/?error=signin"
+          curl --fail --silent --show-error --max-time 10 "$origin/estadio/visor.html" >/dev/null
+          status="$(curl --silent --show-error --max-time 10 --output /dev/null \
+            --write-out '%{http_code}' "$origin/api/auth/session")"
+          test "$status" = 503
       - name: Show Docker diagnostics
         if: failure()
         run: |

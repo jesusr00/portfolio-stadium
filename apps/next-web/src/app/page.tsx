@@ -6,7 +6,7 @@ import { Icon } from "@/components/icon"
 
 const arenas = [
   {
-    href: "/mi-porfolio",
+    href: "/my-portfolio",
     title: "Mi porfolio",
     action: "Inscripción y comentarios",
     element: "electric",
@@ -15,7 +15,7 @@ const arenas = [
     letter: "V",
   },
   {
-    href: "/votacion",
+    href: "/vote",
     title: "Votación",
     action: "Elige tus tres favoritos",
     element: "fire",
@@ -37,7 +37,7 @@ const arenas = [
 const questions = [
   [
     "¿Cómo inscribo mi porfolio?",
-    "Entra con un alias y guarda tu enlace en Mi porfolio. Vuelve con el mismo alias para editarlo.",
+    "Inicia sesión y guarda tu enlace en Mi porfolio. Vuelve con la misma cuenta para editarlo.",
   ],
   [
     "¿Cómo voto?",
@@ -53,7 +53,7 @@ const questions = [
   ],
   [
     "¿Puedo cambiar mi voto?",
-    "Sí. Vuelve a Votación con el mismo alias, cambia el orden o los porfolios elegidos y guarda tu papeleta.",
+    "Sí. Vuelve a Votación con la misma cuenta, cambia el orden o los porfolios elegidos y guarda tu papeleta.",
   ],
   [
     "¿Qué puedo escribir en el feedback?",
@@ -65,10 +65,16 @@ const questions = [
   ],
 ]
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: PageProps<"/">) {
   const trainer = await currentTrainer()
+  const { error } = await searchParams
   return (
     <>
+      {error && (
+        <p className="wrap" role="alert">
+          No se pudo iniciar sesión. Vuelve a intentarlo.
+        </p>
+      )}
       <section className="hero" aria-labelledby="hero-title">
         <iframe
           className="stadium-viewer"
@@ -92,7 +98,7 @@ export default async function HomePage() {
             </p>
             <div className="hero-actions">
               {trainer && (
-                <Link className="primary" href="/mi-porfolio">
+                <Link className="primary" href="/my-portfolio">
                   <span className="play" />
                   Mi porfolio
                 </Link>
@@ -145,7 +151,8 @@ export default async function HomePage() {
         <div className="arena-grid">
           {arenas.map((a, i) => (
             <Link
-              href={!trainer && a.href === "/mi-porfolio" ? "/acceso" : a.href}
+              href={a.href}
+              prefetch={trainer ? undefined : false}
               key={a.href}
               className={"arena-card " + a.element}
             >

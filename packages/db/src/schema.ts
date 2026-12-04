@@ -6,14 +6,23 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core"
 
-export const trainers = pgTable("trainers", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  name: text("name").notNull(),
-  aliasKey: text("alias_key").notNull().unique(),
-})
+export const trainers = pgTable(
+  "trainers",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    name: text("name").notNull(),
+    aliasKey: text("alias_key").unique(),
+    authIssuer: text("auth_issuer"),
+    authSubject: text("auth_subject"),
+  },
+  (t) => [
+    unique("trainers_auth_identity_unique").on(t.authIssuer, t.authSubject),
+  ]
+)
 
 export const sessions = pgTable("sessions", {
   tokenHash: text("token_hash").primaryKey(),

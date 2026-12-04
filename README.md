@@ -14,21 +14,40 @@ This pnpm and Turborepo workspace contains Astro and Next.js apps with shared Re
 
 Install Node.js 22 LTS (22.23.4 or later) or 24 LTS, pnpm 12.10.0, and the
 [Aspire CLI 17.0.0](https://github.com/microsoft/aspire/releases/tag/v17.0.0).
-Start Docker, then run these commands from the repository root.
+Start Docker, then run these commands from the repository root. Set the two
+Aspire secrets once, before the first run.
 
 ```bash
 pnpm install
+STADIUM_AUTH_SECRET="$(openssl rand -hex 32)" aspire secret set --apphost packages/aspire/apphost.mts Parameters:auth-secret --envvar STADIUM_AUTH_SECRET
+STADIUM_CLIENT_SECRET="$(openssl rand -hex 32)" aspire secret set --apphost packages/aspire/apphost.mts Parameters:keycloak-client-secret --envvar STADIUM_CLIENT_SECRET
 pnpm dev
 ```
 
-Use the dashboard URL printed by Aspire to open Astro and Next.js. Aspire
-starts PostgreSQL 18 with a persistent volume, creates the `portfolio_stadium`
-database, and passes the connection URI to Next.js. Use `/api/health/db` on
-the Next.js URL to check database connectivity.
+Open the Aspire dashboard to find Astro and the PostgreSQL connection URI.
+Apply the league migrations with `pnpm db:migrate` as described below before
+signing in. Next.js runs at `http://localhost:3000` and Keycloak runs at
+`http://localhost:8080`. Use `/api/health/db` to check database connectivity.
 
-Run `pnpm dev:apps` to start both apps through Turbo. To connect Next.js to a
-running PostgreSQL instance in this mode, set `DATABASE_URL` in the environment
-or in `apps/next-web/.env.local`.
+Open the Keycloak admin console and use its bootstrap administrator credentials
+from the Keycloak resource in Aspire. In the `portfolio-stadium` realm, create a
+user and set a password under **Credentials**. The user's Keycloak username is
+their display name in the league. The landing page's sign-in button opens
+Keycloak directly. Opening a protected league page as a guest also opens
+Keycloak and returns the user to that page after sign-in. Signing out clears
+the Portfolio Stadium session while the Keycloak SSO session may remain active.
+
+Aspire imports the realm when Keycloak first creates it. The realm and users
+persist in its volume. If you change the client secret later, update the client
+in Keycloak and the matching Aspire secret together, then restart the app.
+The local Aspire HTTP profile disables the container tunnel. Docker uses its
+regular host networking for container-to-host connections.
+
+Run `pnpm dev:apps` to start both web apps through Turbo. To connect Next.js to
+existing services in this mode, set `DATABASE_URL` and the authentication
+variables below in the environment or in `apps/next-web/.env.local`. For local
+Keycloak, use `AUTH_URL=http://localhost:3000`, `AUTH_KEYCLOAK_ID=next-web`, and
+`AUTH_KEYCLOAK_ISSUER=http://localhost:8080/realms/portfolio-stadium`.
 
 Run `pnpm build`, `pnpm lint`, and `pnpm typecheck` for the workspace checks.
 Run `pnpm aspire:check` to regenerate the Aspire SDK and type-check the AppHost.
@@ -69,6 +88,31 @@ Configure the reverse proxy on the server with these upstreams.
 The optional GitHub environment variables override the host ports. Caddy serves
 Astro's static files directly. PostgreSQL listens on the internal Docker
 network and stores data in the named `portfolio-stadium_postgres-data` volume.
+
+### Connect an external Keycloak instance
+
+Configure a confidential OpenID Connect client with authorization code flow and
+S256 PKCE. Register the exact HTTPS callback
+`https://<portfolio-host>/api/auth/callback/keycloak`. The public realm issuer
+must be reachable from both the Next.js container and users' browsers. Have the
+reverse proxy preserve the public host and HTTPS scheme for Next.js.
+
+Pass these variables to the `next` service at runtime. For example, keep an
+OVH-owned Compose override that lists these variables under the service's
+`environment`, add it to the runner's `COMPOSE_FILE` after `compose.yml`, and
+provide the values through the runner's deployment environment or its protected
+Compose environment file.
+
+| Variable               | Value                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| `AUTH_URL`             | Public Next.js origin, such as `https://<portfolio-host>`                       |
+| `AUTH_SECRET`          | Stable random session secret, generated with `openssl rand -hex 32`             |
+| `AUTH_KEYCLOAK_ISSUER` | Public realm issuer, such as `https://<keycloak-host>/realms/portfolio-stadium` |
+| `AUTH_KEYCLOAK_ID`     | Client ID from the external realm                                               |
+| `AUTH_KEYCLOAK_SECRET` | Client secret from the external realm                                           |
+
+Without authentication configuration, the landing page and health endpoint
+remain available and league pages require sign-in.
 
 The workflow builds images tagged with the Git commit, applies pending Drizzle
 migrations, then replaces the apps and checks their HTTP endpoints. Write
@@ -125,17 +169,17 @@ import { Button } from "@workspace/ui/components/button"
 </html>
 ```
 
-## Liga de porfolios en Next.js
+## Portfolio league in Next.js
 
-La portada conserva el diseño de la demo del Escritorio. En la app de Next,
-`/acceso` acepta cualquier alias. Volver con el mismo alias recupera la misma
-cuenta de prueba. En `/mi-porfolio` cada participante inscribe o edita su URL
-y lee los comentarios recibidos con el alias de quien los escribió.
-En `/votacion` ordena tres porfolios ajenos y puede cambiar su papeleta.
-En `/feedback` puede enviar comentarios a los porfolios de otras personas.
-Los enlaces antiguos a `/puntos` llevan a esta sección.
+The landing page is public. After signing in through Keycloak, participants
+can register their portfolio and read received comments at `/my-portfolio`, rank
+three other portfolios at `/vote`, and send comments at `/feedback`. The previous
+Spanish URLs redirect to their current destinations, including `/puntos` to
+`/feedback`.
 
-Antes del primer uso con Aspire, aplica la migración de la liga con
-`pnpm db:migrate` y la URI del recurso `db`, como se indica arriba. La demo
-HTML anterior sigue disponible en Astro. Puedes exportarla a un solo archivo
-en `dist/portfolio-stadium.html` con `node scripts/export-demo.mjs`.
+Existing demo profiles, portfolios, ballots, and feedback remain in PostgreSQL.
+Each Keycloak account gets a new league profile on first sign-in. Matching a
+demo alias leaves ownership of the demo data with the original profile.
+
+The previous HTML demo is available in Astro. Export it to
+`dist/portfolio-stadium.html` with `node scripts/export-demo.mjs`.

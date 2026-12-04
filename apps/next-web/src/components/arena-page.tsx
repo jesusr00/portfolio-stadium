@@ -55,12 +55,3 @@ export function ArenaPage({
     </div>
   )
 }
-
-export function LoginPrompt({ children }: { children: ReactNode }) {
-  return (
-    <section className="league-panel">
-      <h2>Entra en la liga</h2>
-      <p>{children}</p>
-    </section>
-  )
-}

@@ -1,9 +1,9 @@
 import type { Metadata } from "next"
 import Script from "next/script"
 import { Brand } from "@/components/brand"
-import { LoginLink, Navigation, ScrollToTop } from "@/components/navigation"
+import { Navigation, ScrollToTop } from "@/components/navigation"
 import { currentTrainer } from "@/lib/session"
-import { logout } from "./actions"
+import { login, logout } from "./actions"
 import "../../public/estadio/stadium.css"
 import "./league.css"
 
@@ -64,7 +64,11 @@ export default async function RootLayout({
                   </button>
                 </form>
               ) : (
-                <LoginLink />
+                <form action={login}>
+                  <button className="primary" type="submit">
+                    Iniciar sesión
+                  </button>
+                </form>
               )}
             </div>
           </div>

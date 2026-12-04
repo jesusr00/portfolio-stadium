@@ -4,33 +4,22 @@ import { randomUUID } from "node:crypto"
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import { addFeedback, putBallot, putPortfolio } from "@workspace/db/league"
-import {
-  closeSession,
-  openSession,
-  requireTrainer,
-  returnPath,
-} from "@/lib/session"
+import { isAuthConfigured, signOut } from "@/auth"
+import { requireTrainer, startSignIn } from "@/lib/session"
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export async function login(form: FormData) {
-  const value = form.get("alias")
-  const name = typeof value === "string" ? value.normalize("NFKC").trim() : ""
-  const destination = returnPath(form.get("volver"))
-  if (!name || name.length > 120 || name.includes("\0")) {
-    redirect("/acceso?error=alias&volver=" + encodeURIComponent(destination))
-  }
-  await openSession(name)
-  redirect(destination)
+export async function login() {
+  await startSignIn()
 }
 
 export async function logout() {
-  await closeSession()
-  redirect("/")
+  if (!isAuthConfigured()) redirect("/")
+  await signOut({ redirectTo: "/" })
 }
 
 export async function savePortfolio(form: FormData) {
-  const trainer = await requireTrainer("/mi-porfolio")
+  const trainer = await requireTrainer("/my-portfolio")
   const value = form.get("url")
   let url: URL | undefined
   if (typeof value === "string" && value.length <= 2048) {
@@ -47,19 +36,19 @@ export async function savePortfolio(form: FormData) {
     url.username ||
     url.password
   ) {
-    redirect("/mi-porfolio?error=url")
+    redirect("/my-portfolio?error=url")
   }
   await putPortfolio(trainer.id, url.href)
   revalidatePath("/feedback")
-  revalidatePath("/votacion")
-  redirect("/mi-porfolio?guardado=1")
+  revalidatePath("/vote")
+  redirect("/my-portfolio?guardado=1")
 }
 
 export async function saveBallot(form: FormData) {
-  const trainer = await requireTrainer("/votacion")
+  const trainer = await requireTrainer("/vote")
   const choices = [form.get("first"), form.get("second"), form.get("third")]
   if (!choices.every((v) => typeof v === "string" && uuid.test(v)))
-    redirect("/votacion?error=papeleta")
+    redirect("/vote?error=papeleta")
   const [first, second, third] = choices as string[]
   if (
     !(await putBallot(trainer.id, [
@@ -68,10 +57,10 @@ export async function saveBallot(form: FormData) {
       third.toLowerCase(),
     ]))
   ) {
-    redirect("/votacion?error=papeleta")
+    redirect("/vote?error=papeleta")
   }
-  revalidatePath("/votacion")
-  redirect("/votacion?guardado=1")
+  revalidatePath("/vote")
+  redirect("/vote?guardado=1")
 }
 
 export async function sendFeedback(
@@ -113,6 +102,6 @@ export async function sendFeedback(
       error: "Elige un porfolio inscrito de otra persona.",
     }
   }
-  revalidatePath("/mi-porfolio")
+  revalidatePath("/my-portfolio")
   return { submissionId: randomUUID(), sent: true, error: "" }
 }

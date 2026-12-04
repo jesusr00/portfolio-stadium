@@ -1,42 +1,22 @@
-import { and, asc, desc, eq, gt, inArray } from "drizzle-orm"
+import { asc, desc, eq, inArray, sql } from "drizzle-orm"
 
 import { getDb } from "./index.ts"
-import { ballots, feedback, portfolios, sessions, trainers } from "./schema.ts"
+import { ballots, feedback, portfolios, trainers } from "./schema.ts"
 
-export async function startSession(
-  name: string,
-  tokenHash: string,
-  expiresAt: Date
+export async function upsertTrainer(
+  authIssuer: string,
+  authSubject: string,
+  name: string
 ) {
-  const aliasKey = name.normalize("NFKC").toLowerCase()
-  await getDb().transaction(async (tx) => {
-    await tx
-      .insert(trainers)
-      .values({ name, aliasKey })
-      .onConflictDoNothing({ target: trainers.aliasKey })
-    const [trainer] = await tx
-      .select({ id: trainers.id })
-      .from(trainers)
-      .where(eq(trainers.aliasKey, aliasKey))
-    await tx
-      .insert(sessions)
-      .values({ tokenHash, trainerId: trainer.id, expiresAt })
-  })
-}
-
-export async function findTrainer(tokenHash: string) {
   const [trainer] = await getDb()
-    .select({ id: trainers.id, name: trainers.name })
-    .from(sessions)
-    .innerJoin(trainers, eq(sessions.trainerId, trainers.id))
-    .where(
-      and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, new Date()))
-    )
-  return trainer ?? null
-}
-
-export async function endSession(tokenHash: string) {
-  await getDb().delete(sessions).where(eq(sessions.tokenHash, tokenHash))
+    .insert(trainers)
+    .values({ authIssuer, authSubject, name })
+    .onConflictDoUpdate({
+      target: [trainers.authIssuer, trainers.authSubject],
+      set: { name },
+    })
+    .returning({ id: trainers.id, name: trainers.name })
+  return trainer
 }
 
 export async function findPortfolio(ownerId: string) {
@@ -59,7 +39,10 @@ export async function listPortfolios() {
     .select({ id: trainers.id, name: trainers.name, url: portfolios.url })
     .from(portfolios)
     .innerJoin(trainers, eq(trainers.id, portfolios.ownerId))
-    .orderBy(asc(trainers.aliasKey))
+    .orderBy(
+      asc(sql`coalesce(${trainers.aliasKey}, lower(${trainers.name}))`),
+      asc(trainers.id)
+    )
 }
 
 export async function findBallot(voterId: string) {

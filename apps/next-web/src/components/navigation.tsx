@@ -6,8 +6,8 @@ import { useLayoutEffect } from "react"
 
 const pages = [
   ["/", "Estadio"],
-  ["/mi-porfolio", "Mi porfolio"],
-  ["/votacion", "Votación"],
+  ["/my-portfolio", "Mi porfolio"],
+  ["/vote", "Votación"],
   ["/feedback", "Dar feedback"],
 ]
 
@@ -19,19 +19,6 @@ export function ScrollToTop() {
     }
   }, [pathname])
   return null
-}
-
-export function LoginLink() {
-  const current = usePathname()
-  if (current === "/acceso") return null
-  const href = pages.some(([url]) => url === current && url !== "/")
-    ? "/acceso?volver=" + encodeURIComponent(current)
-    : "/acceso"
-  return (
-    <Link className="primary" href={href}>
-      Iniciar sesión
-    </Link>
-  )
 }
 
 export function Navigation() {
