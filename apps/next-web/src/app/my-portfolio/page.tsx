@@ -7,8 +7,8 @@ import { savePortfolio } from "../actions"
 export const metadata = { title: "Mi porfolio" }
 export default async function MyPortfolio({
   searchParams,
-}: PageProps<"/mi-porfolio">) {
-  const trainer = await requireTrainer("/mi-porfolio")
+}: PageProps<"/my-portfolio">) {
+  const trainer = await requireTrainer("/my-portfolio")
   const query = await searchParams
   const [entry, comments] = await Promise.all([
     findPortfolio(trainer.id),
@@ -38,8 +38,7 @@ export default async function MyPortfolio({
           />
           {query.error === "url" && (
             <p role="alert">
-              Introduce un enlace web válido que empiece por https:// o
-              http://.
+              Introduce un enlace web válido que empiece por https:// o http://.
             </p>
           )}
           {query.guardado === "1" && (
@@ -63,7 +62,7 @@ export default async function MyPortfolio({
             )}
           </div>
           {entry && (
-            <Link className="inline-link" href="/votacion">
+            <Link className="inline-link" href="/vote">
               Ver los porfolios de la liga →
             </Link>
           )}

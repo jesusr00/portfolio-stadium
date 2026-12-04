@@ -5,6 +5,14 @@ const nextConfig = {
   output: process.env.NEXT_STANDALONE === "1" ? "standalone" : undefined,
   outputFileTracingRoot: fileURLToPath(new URL("../../", import.meta.url)),
   transpilePackages: ["@workspace/db", "@workspace/ui"],
+  redirects() {
+    return [
+      { source: "/acceso", destination: "/sign-in", permanent: true },
+      { source: "/mi-porfolio", destination: "/my-portfolio", permanent: true },
+      { source: "/votacion", destination: "/vote", permanent: true },
+      { source: "/puntos", destination: "/feedback", permanent: true },
+    ]
+  },
 }
 
 export default nextConfig

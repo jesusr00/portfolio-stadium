@@ -8,6 +8,7 @@
   },
   "packages": {
     "Aspire.Hosting.JavaScript": "17.0.0",
+    "Aspire.Hosting.Keycloak": "17.0.0-preview.1.26567.5",
     "Aspire.Hosting.PostgreSQL": "17.0.0"
   },
   "profiles": {
@@ -16,6 +17,7 @@
       "environmentVariables": {
         "ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL": "http://localhost:18889",
         "ASPIRE_RESOURCE_SERVICE_ENDPOINT_URL": "http://localhost:18890",
+        "ASPIRE_ENABLE_CONTAINER_TUNNEL": "false",
         "ASPIRE_ALLOW_UNSECURED_TRANSPORT": "true"
       }
     }
