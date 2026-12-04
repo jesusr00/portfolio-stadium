@@ -93,14 +93,14 @@ jobs:
           test "$actual" = "307 $origin/?error=signin"
           curl --fail --silent --show-error --max-time 10 "$origin/estadio/visor.html" >/dev/null
           status="$(curl --silent --show-error --max-time 10 --output /dev/null \
-            --write-out '%{http_code}' "$origin/api/auth/session")"
+            --write-out '%{http_code}' "$origin/api/auth/get-session")"
           test "$status" = 503
       - name: Redeploy the same release with Keycloak configured
         env:
           AUTH_URL: https://stadium.example.test
           AUTH_KEYCLOAK_ID: test-client
           AUTH_KEYCLOAK_ISSUER: https://keycloak.example.test/realms/stadium
-          AUTH_SECRET: test-session-secret
+          AUTH_SECRET: stadium-ci-session-secret-example-value
           AUTH_KEYCLOAK_SECRET: test-client-secret
         run: |
           bash scripts/deploy.sh
