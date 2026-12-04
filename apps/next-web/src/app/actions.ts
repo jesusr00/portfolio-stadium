@@ -1,9 +1,18 @@
 "use server"
 
+import sharp from "sharp"
 import { randomUUID } from "node:crypto"
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
-import { addFeedback, putBallot, putPortfolio } from "@workspace/db/league"
+import {
+  addFeedback,
+  closeCompetition,
+  editFeedback,
+  putPortfolio,
+  ratePortfolio,
+  standings,
+  myRatings,
+} from "@workspace/db/league"
 import { isAuthConfigured, signOut } from "@/auth"
 import { requireTrainer, startSignIn } from "@/lib/session"
 
@@ -18,7 +27,12 @@ export async function logout() {
   await signOut({ redirectTo: "/" })
 }
 
-export async function savePortfolio(form: FormData) {
+type PortfolioError = { field: "url" | "preview"; message: string } | null
+
+export async function savePortfolio(
+  _previous: PortfolioError,
+  form: FormData
+): Promise<PortfolioError> {
   const trainer = await requireTrainer("/my-portfolio")
   const value = form.get("url")
   let url: URL | undefined
@@ -36,31 +50,118 @@ export async function savePortfolio(form: FormData) {
     url.username ||
     url.password
   ) {
-    redirect("/my-portfolio?error=url")
+    return {
+      field: "url",
+      message: "Introduce un enlace http:// o https:// sin credenciales.",
+    }
   }
-  await putPortfolio(trainer.id, url.href)
+  const file = form.get("preview")
+  let preview: Buffer | undefined
+  if (file instanceof File && file.size) {
+    if (file.size > 5 * 1024 * 1024)
+      return {
+        field: "preview",
+        message:
+          "Elige una imagen JPG, PNG o WebP de hasta 5 MB y 32 megapíxeles.",
+      }
+    try {
+      const image = sharp(Buffer.from(await file.arrayBuffer()), {
+        limitInputPixels: 32_000_000,
+      })
+      const { format } = await image.metadata()
+      if (!["png", "jpeg", "webp"].includes(format))
+        throw new Error("Unsupported image")
+      preview = await image
+        .rotate()
+        .resize({
+          width: 960,
+          height: 640,
+          fit: "inside",
+          withoutEnlargement: true,
+        })
+        .webp({ quality: 80 })
+        .toBuffer()
+    } catch {
+      return {
+        field: "preview",
+        message:
+          "Elige una imagen JPG, PNG o WebP de hasta 5 MB y 32 megapíxeles.",
+      }
+    }
+  }
+  if (
+    (await putPortfolio(trainer.id, trainer.name, url.href, preview)) ===
+    "closed"
+  )
+    redirect("/my-portfolio?error=closed")
   revalidatePath("/feedback")
   revalidatePath("/vote")
   redirect("/my-portfolio?guardado=1")
 }
 
-export async function saveBallot(form: FormData) {
+export async function saveRating(form: FormData) {
   const trainer = await requireTrainer("/vote")
-  const choices = [form.get("first"), form.get("second"), form.get("third")]
-  if (!choices.every((v) => typeof v === "string" && uuid.test(v)))
-    redirect("/vote?error=papeleta")
-  const [first, second, third] = choices as string[]
+  const id = form.get("recipient")
+  const value = form.get("stars")
+  const valid =
+    typeof id === "string" &&
+    uuid.test(id) &&
+    typeof value === "string" &&
+    /^(remove|[1-5])$/.test(value)
+  const result = valid
+    ? await ratePortfolio(
+        trainer.id,
+        id.toLowerCase(),
+        value === "remove" ? null : Number(value)
+      )
+    : "invalid"
+  const [snapshot, ratings] = await Promise.all([
+    standings(),
+    myRatings(trainer.id),
+  ])
+  return { result, snapshot, ratings }
+}
+
+export async function finishCompetition(form: FormData) {
+  const trainer = await requireTrainer("/my-portfolio")
+  if (form.get("confirmed") !== "yes" || !(await closeCompetition(trainer.id)))
+    redirect("/")
+  revalidatePath("/", "layout")
+  redirect("/")
+}
+
+export async function updateComment(
+  _previous: { saved: boolean; message: string } | null,
+  form: FormData
+) {
+  const trainer = await requireTrainer("/feedback")
+  const id = form.get("id")
+  const value = form.get("comment")
+  const comment = typeof value === "string" ? value.trim() : ""
   if (
-    !(await putBallot(trainer.id, [
-      first.toLowerCase(),
-      second.toLowerCase(),
-      third.toLowerCase(),
-    ]))
-  ) {
-    redirect("/vote?error=papeleta")
+    typeof id !== "string" ||
+    !uuid.test(id) ||
+    !comment ||
+    comment.length > 2000 ||
+    comment.includes("\0")
+  )
+    return {
+      saved: false,
+      message: "Revisa el comentario. Debe tener entre 1 y 2000 caracteres.",
+    }
+  const result = await editFeedback(trainer.id, id, comment)
+  if (result !== true) {
+    return {
+      saved: false,
+      message:
+        result === "closed"
+          ? "La competencia ha cerrado."
+          : "No se pudo actualizar el comentario.",
+    }
   }
-  revalidatePath("/vote")
-  redirect("/vote?guardado=1")
+  revalidatePath("/feedback")
+  revalidatePath("/my-portfolio")
+  return { saved: true, message: "Comentario actualizado." }
 }
 
 export async function sendFeedback(
@@ -86,22 +187,26 @@ export async function sendFeedback(
       error: "Escribe un comentario de entre 1 y 2000 caracteres.",
     }
   }
-  if (
-    typeof recipient !== "string" ||
-    !uuid.test(recipient) ||
-    !(await addFeedback(
+  const result =
+    typeof recipient === "string" &&
+    uuid.test(recipient) &&
+    (await addFeedback(
       trainer.id,
       recipient.toLowerCase(),
       submissionId.toLowerCase(),
       comment
     ))
-  ) {
+  if (result !== true) {
     return {
       submissionId,
       sent: false,
-      error: "Elige un porfolio inscrito de otra persona.",
+      error:
+        result === "closed"
+          ? "La competencia ha cerrado."
+          : "Elige un porfolio de otra persona.",
     }
   }
+  revalidatePath("/feedback")
   revalidatePath("/my-portfolio")
   return { submissionId: randomUUID(), sent: true, error: "" }
 }

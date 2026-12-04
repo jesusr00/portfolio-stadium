@@ -5,6 +5,7 @@ const nextConfig = {
   output: process.env.NEXT_STANDALONE === "1" ? "standalone" : undefined,
   outputFileTracingRoot: fileURLToPath(new URL("../../", import.meta.url)),
   transpilePackages: ["@workspace/db", "@workspace/ui"],
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
   redirects() {
     return [
       { source: "/acceso", destination: "/sign-in", permanent: true },

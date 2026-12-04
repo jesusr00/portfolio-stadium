@@ -1,3 +1,5 @@
+import { standings, isOrganizer, myRatings } from "@workspace/db/league"
+import { LeagueStandings } from "@/components/standings"
 import Script from "next/script"
 import Image from "next/image"
 import Link from "next/link"
@@ -36,28 +38,20 @@ const arenas = [
 
 const questions = [
   [
-    "¿Cómo inscribo mi porfolio?",
-    "Inicia sesión y guarda tu enlace en Mi porfolio. Vuelve con la misma cuenta para editarlo.",
+    "¿Cómo participo?",
+    "Entra con tu cuenta de la empresa. Publica el enlace a tu porfolio y, si quieres, una captura que ayude a reconocerlo. Puedes votar aunque todavía no hayas publicado el tuyo.",
   ],
   [
     "¿Cómo voto?",
-    "En Votación puedes visitar los proyectos y elegir tres porfolios distintos al tuyo, en orden de preferencia.",
+    "Abre los porfolios en otra pestaña y elige según tu propio criterio. Puedes dar de una a cinco estrellas a un máximo de tres porfolios ajenos. Cada voto cuenta desde que lo guardas.",
   ],
   [
-    "¿Dónde se leen los comentarios?",
-    "Los comentarios que te dejen tus compañeros aparecen en Mi porfolio, en la sección Feedback recibido.",
+    "¿Qué indica el Pokémon de cada porfolio?",
+    "Cuantas más estrellas reúna un porfolio respecto a los demás, más alto estará su Pokémon en la escala de la liga. La lista se mezcla en cada visita y los totales son privados. Puedes cambiar o retirar tu voto hasta el cierre.",
   ],
   [
-    "¿Cuándo puedo enviar mi papeleta?",
-    "Cuando haya al menos tres porfolios de otras personas. Visítalos antes de elegir cuál va primero, segundo y tercero.",
-  ],
-  [
-    "¿Puedo cambiar mi voto?",
-    "Sí. Vuelve a Votación con la misma cuenta, cambia el orden o los porfolios elegidos y guarda tu papeleta.",
-  ],
-  [
-    "¿Qué puedo escribir en el feedback?",
-    "Menciona algo concreto que te haya gustado y una mejora que probarías. Quien reciba el comentario verá tu alias junto al mensaje.",
+    "¿Quién ve mi feedback?",
+    "Solo tú y la persona que lo recibe. Puedes comentar cualquier porfolio ajeno y editar tus mensajes hasta que se cierre la competencia.",
   ],
   [
     "¿Qué Pokémon pueden salir en el estadio?",
@@ -67,6 +61,11 @@ const questions = [
 
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const trainer = await currentTrainer()
+  const [initial, organizer, ratings] = await Promise.all([
+    standings(),
+    trainer ? isOrganizer(trainer.id) : false,
+    trainer ? myRatings(trainer.id) : [],
+  ])
   const { error } = await searchParams
   return (
     <>
@@ -93,8 +92,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
               <em>STADIUM</em>
             </h1>
             <p>
-              Presenta tu porfolio, vota por tus favoritos y comparte ideas con
-              quienes los crearon.
+              Descubre cómo tus compañeros presentan sus proyectos y su CV.
+              Comparte tu porfolio, puntúa tus favoritos y deja ideas que les
+              ayuden a mejorar.
             </p>
             <div className="hero-actions">
               {trainer && (
@@ -126,8 +126,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             <span>Porfolio por persona</span>
           </div>
           <div>
-            <strong>01</strong>
-            <span>Papeleta por persona</span>
+            <strong>05</strong>
+            <span>Estrellas por favorito</span>
           </div>
           <div>
             <strong>50</strong>
@@ -139,6 +139,12 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           </div>
         </div>
       </div>
+      <LeagueStandings
+        initial={initial}
+        organizer={organizer}
+        viewerId={trainer?.id}
+        initialRatings={ratings}
+      />
       <section className="arena-section wrap" aria-labelledby="arena-title">
         <div className="section-head">
           <div>

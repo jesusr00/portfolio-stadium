@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./schema": "./src/schema.ts",
-    "./league": "./src/league.ts"
+    "./league": "./src/league.ts",
+    "./standings-events": "./src/standings-events.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate",

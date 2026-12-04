@@ -1,7 +1,7 @@
 "use client"
 
 import { startTransition, useActionState, useState } from "react"
-import { sendFeedback } from "@/app/actions"
+import { sendFeedback, updateComment } from "@/app/actions"
 
 type Entry = { id: string; name: string; url: string }
 
@@ -17,10 +17,12 @@ export function FeedbackForm({
     sent: false,
     error: "",
   })
+  const [dismissed, setDismissed] = useState<typeof state | null>(null)
   return (
     <form
       className="editor"
       action={submit}
+      onChange={() => setDismissed(state)}
       onSubmit={(event) => {
         event.preventDefault()
         const data = new FormData(event.currentTarget)
@@ -31,40 +33,39 @@ export function FeedbackForm({
       <FeedbackFields
         key={state.submissionId}
         entries={entries}
-        sent={state.sent}
-        error={state.error}
+        pending={pending}
       />
-      <button className="primary" type="submit" disabled={pending}>
-        {pending ? "Enviando…" : "Enviar feedback"}
-      </button>
+      {state !== dismissed && state.error && <p role="alert">{state.error}</p>}
+      <div className="panel-actions">
+        <button className="primary" type="submit" disabled={pending}>
+          {pending ? "Enviando…" : "Enviar feedback"}
+        </button>
+        <span className="notice" role="status">
+          {state !== dismissed && state.sent ? "Comentario enviado." : ""}
+        </span>
+      </div>
     </form>
   )
 }
 
 function FeedbackFields({
   entries,
-  sent,
-  error,
+  pending,
 }: {
   entries: Entry[]
-  sent: boolean
-  error: string
+  pending: boolean
 }) {
   const [recipient, setRecipient] = useState("")
   const [comment, setComment] = useState("")
   const entry = entries.find((item) => item.id === recipient)
   return (
     <>
-      {sent && !recipient && !comment && (
-        <p className="notice" role="status">
-          Comentario enviado.
-        </p>
-      )}
       <label htmlFor="recipient">Porfolio de destino</label>
       <select
         id="recipient"
         name="recipient"
         required
+        disabled={pending}
         value={recipient}
         onChange={(event) => setRecipient(event.target.value)}
       >
@@ -90,6 +91,7 @@ function FeedbackFields({
         id="comment"
         name="comment"
         rows={5}
+        readOnly={pending}
         maxLength={2000}
         required
         aria-describedby="feedback-visibility"
@@ -97,9 +99,48 @@ function FeedbackFields({
         onChange={(event) => setComment(event.target.value)}
       />
       <p className="field-hint" id="feedback-visibility">
-        La persona que lo reciba verá tu alias en Mi porfolio.
+        La persona que lo reciba verá tu nombre en Mi porfolio.
       </p>
-      {error && <p role="alert">{error}</p>}
     </>
+  )
+}
+
+export function SentCommentEditor({
+  item,
+}: {
+  item: { submissionId: string; recipient: string; comment: string }
+}) {
+  const [draft, setDraft] = useState(item.comment)
+  const [result, submit, pending] = useActionState(updateComment, null)
+  const [dismissed, setDismissed] = useState<typeof result>(null)
+  const message = !pending && result !== dismissed ? result : null
+  return (
+    <form action={submit}>
+      <input type="hidden" name="id" value={item.submissionId} />
+      <label htmlFor={item.submissionId}>Para {item.recipient}</label>
+      <textarea
+        id={item.submissionId}
+        name="comment"
+        value={draft}
+        readOnly={pending}
+        required
+        maxLength={2000}
+        onChange={(event) => {
+          setDraft(event.target.value)
+          setDismissed(result)
+        }}
+      />
+      <div className="panel-actions">
+        <button className="secondary" disabled={pending}>
+          {pending ? "Guardando…" : "Guardar cambios"}
+        </button>
+        <span className="notice" role="status">
+          {message?.saved && message.message}
+        </span>
+        {message && !message.saved && (
+          <span role="alert">{message.message}</span>
+        )}
+      </div>
+    </form>
   )
 }

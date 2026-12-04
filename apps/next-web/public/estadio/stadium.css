@@ -34,6 +34,14 @@
   --mono: Plex, monospace;
   --display: Stadium, Impact, sans-serif;
   --gutter: clamp(22px, 5.5vw, 96px);
+  --target-size: 44px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --motion-press: 110ms;
+  --motion-enter: 180ms;
+  --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --success: #b7edc7;
   font-family: Barlow, Arial, sans-serif;
   font-weight: 500;
   scroll-behavior: smooth;
@@ -134,8 +142,8 @@ svg {
 .music-toggle {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: var(--target-size);
+  height: var(--target-size);
   flex: none;
   border: 1px solid #414957;
   border-radius: 50%;
@@ -150,14 +158,11 @@ svg {
   color: var(--yellow);
   border-color: var(--yellow);
 }
-.music-toggle:hover {
-  background: #293041;
-}
 .guest-header {
   justify-content: space-between;
 }
 .guest-header .primary {
-  min-height: 40px;
+  min-height: var(--target-size);
   padding-inline: 16px;
   white-space: nowrap;
 }
@@ -204,6 +209,7 @@ svg {
   color: white;
 }
 .sound {
+  min-height: var(--target-size);
   display: flex;
   align-items: center;
   gap: 9px;
@@ -366,14 +372,10 @@ svg {
   font-weight: 700;
   font-size: 0.98rem;
   border-radius: 4px;
-  transition: background 0.15s;
 }
 .primary {
   background: var(--yellow);
   color: #15171c;
-}
-.primary:hover {
-  background: #ffe875;
 }
 .play {
   width: 10px;
@@ -386,8 +388,13 @@ svg {
   border: 1px solid #586074;
   color: #f0f2f8;
 }
-.secondary:hover {
-  background: #293041;
+@media (hover: hover) and (pointer: fine) {
+  .primary:not(:disabled):hover {
+    background: #ffe875;
+  }
+  :is(.secondary, .music-toggle):not(:disabled):hover {
+    background: #293041;
+  }
 }
 .secondary .i {
   width: 16px;
@@ -408,7 +415,7 @@ svg {
   place-items: center;
   pointer-events: none;
 }
-.field canvas {
+.field > canvas {
   width: 100%;
   height: 100%;
   position: absolute;
@@ -418,10 +425,10 @@ svg {
   touch-action: pan-y;
   pointer-events: auto;
 }
-.field canvas.over-switch {
+.field > canvas.over-switch {
   cursor: pointer;
 }
-.field canvas:active {
+.field > canvas:active {
   cursor: grabbing;
 }
 .ball-fallback {
@@ -491,7 +498,7 @@ svg {
   align-items: center;
 }
 .object-select {
-  --button-size: 40px;
+  --button-size: var(--target-size);
   --rail-padding: 4px;
   --rail-gap: 2px;
   position: absolute;
@@ -535,7 +542,9 @@ svg {
   border-radius: 50%;
 }
 .object-select img { display: block; width: 34px; height: 34px; image-rendering: pixelated; }
-.object-select button:hover { background: #61759238; }
+@media (hover: hover) and (pointer: fine) {
+  .object-select button:hover { background: #61759238; }
+}
 .object-select button[data-queued]::after {
   content: "";
   position: absolute;
@@ -707,14 +716,14 @@ h2 {
   text-align: left;
   padding: 0;
   overflow: hidden;
-  transition:
-    border-color 0.17s,
-    transform 0.17s;
 }
-.arena-card:hover,
 .arena-card:focus-visible {
   border-color: var(--accent);
-  transform: translateY(-3px);
+}
+@media (hover: hover) and (pointer: fine) {
+  .arena-card:hover {
+    border-color: var(--accent);
+  }
 }
 .card-art {
   position: relative;
@@ -795,10 +804,6 @@ h2 {
   left: 13%;
   bottom: -23%;
   filter: drop-shadow(0 6px 9px #0b0c1673);
-  transition: transform 0.22s;
-}
-.arena-card:hover img {
-  transform: scale(1.045);
 }
 .fire .card-art img {
   width: 83%;
@@ -912,7 +917,30 @@ h2 {
 }
 @media (prefers-reduced-motion: no-preference) {
   .rule-list summary span::after {
-    transition: transform 240ms ease;
+    transition: transform var(--motion-enter) var(--ease-out);
+  }
+  :is(.primary, .secondary, .music-toggle, .sound, .dismiss, .banner-motion,
+    .rank-species, .remove-rating, .object-select button) {
+    transition:
+      transform var(--motion-press) var(--ease-out),
+      background-color var(--motion-press);
+    &:not(:disabled):active {
+      transform: scale(0.97);
+    }
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .arena-card,
+  .card-art img {
+    transition:
+      transform var(--motion-enter) var(--ease-out),
+      border-color var(--motion-enter);
+  }
+  .arena-card:hover {
+    transform: translateY(calc(-1 * var(--space-1)));
+  }
+  .arena-card:hover img {
+    transform: scale(1.035);
   }
 }
 .rule-list p,
@@ -966,6 +994,25 @@ dialog {
 dialog::backdrop {
   background: #03050ad9;
 }
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    transition:
+      transform var(--motion-enter) var(--ease-out),
+      opacity var(--motion-enter) var(--ease-out);
+  }
+  dialog[open]::backdrop {
+    transition: opacity var(--motion-enter) var(--ease-out);
+  }
+  @starting-style {
+    dialog[open] {
+      opacity: 0;
+      transform: translateY(var(--space-2)) scale(0.985);
+    }
+    dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
 #demo-league { max-width: 620px; }
 #demo-league form:not([hidden]) { display: grid; gap: 10px; margin: 18px 0 24px; }
 #demo-league :is(input, select, textarea) { display: block; width: 100%; background: #0c1019; color: var(--text); border: 1px solid #505a6b; padding: 11px; border-radius: 4px; font: inherit; }
@@ -1000,8 +1047,8 @@ body:has(dialog[open]) {
   position: absolute;
   right: 15px;
   top: 15px;
-  width: 35px;
-  height: 35px;
+  width: var(--target-size);
+  height: var(--target-size);
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -1262,15 +1309,15 @@ body:has(dialog[open]) {
   .primary,
   .secondary {
     padding-inline: 14px;
-    min-height: 42px;
+    min-height: var(--target-size);
     font-size: 0.9rem;
   }
   .object-select {
     --rail-distance: calc(36cqh + 10px);
     right: calc(50% + var(--rail-distance));
     left: auto;
+    top: calc(50% + var(--space-3));
     --rail-padding: 3px;
-    --button-size: 36px;
   }
   .field {
     --encounter-width: 137cqh;
@@ -1528,6 +1575,17 @@ body:has(dialog[open]) {
 .summoning .object-select {
   /* Leave room for half the sprite at the 1.08× peak of its entrance. */
   --rail-distance: calc(var(--encounter-width) * 0.54 + 6px);
+}
+.encounter-still {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .capture-effect img {
+    display: none;
+  }
+  .encounter-still {
+    display: block;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .object-select {
