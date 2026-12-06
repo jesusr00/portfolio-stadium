@@ -59,17 +59,6 @@
     }
     elementFade = requestAnimationFrame(fade)
   }
-  async function playInSync(clip, start) {
-    await clip.play()
-    const elapsed = (performance.now() - start) / 1000
-    if (
-      !clip.paused &&
-      Number.isFinite(clip.duration) &&
-      Math.abs(clip.currentTime - elapsed) > 0.12
-    )
-      clip.currentTime = Math.min(elapsed, clip.duration)
-  }
-
   function fadeOutCrowd() {
     if (!crowd || crowd.paused) return 0
     if (crowdGain) {
@@ -222,9 +211,10 @@
     if (!enabled) return
     startMusic()
     if (!event.detail?.walking) return
-    const start = performance.now()
     const steps = document.getElementById("entrance-steps")
-    if (steps) void playInSync(steps, start).catch(() => {})
+    // Keep the trusted click for autoplay. The camera reads the playhead from
+    // the first decoded sample instead of seeking past a late first footfall.
+    if (steps) event.detail.footsteps = steps.play().then(() => steps, () => null)
     if (crowd) {
       const source = context?.createMediaElementSource(crowd)
       if (source) {
@@ -237,7 +227,7 @@
         crowdGain?.disconnect()
       }
       crowd.addEventListener("pause", release, { once: true })
-      void playInSync(crowd, start).catch(release)
+      void crowd.play().catch(release)
     }
   })
   if (atEntrance())
