@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Script from "next/script"
+import { StadiumEntrance } from "@/components/stadium-entrance"
 import { Brand } from "@/components/brand"
 import { Navigation, ScrollToTop } from "@/components/navigation"
 import { SignInButton } from "@/components/sign-in-button"
@@ -7,6 +8,7 @@ import { currentTrainer } from "@/lib/session"
 import { login, logout } from "./actions"
 import "../../public/estadio/stadium.css"
 import "./league.css"
+import "./entrance.css"
 
 export const dynamic = "force-dynamic"
 export const metadata: Metadata = {
@@ -35,6 +37,7 @@ export default async function RootLayout({
     <html lang="es" data-scroll-behavior="smooth">
       <body className="stadium-app">
         <ScrollToTop />
+        <StadiumEntrance />
         <a className="skip" href="#contenido">
           Saltar al contenido
         </a>
@@ -47,6 +50,7 @@ export default async function RootLayout({
             <div className="header-actions">
               <button
                 id="music-toggle"
+                suppressHydrationWarning
                 className="music-toggle"
                 type="button"
                 aria-label="Música de fondo"
@@ -78,7 +82,7 @@ export default async function RootLayout({
           loop
           preload="none"
         />
-        <Script src="/estadio/music.js" strategy="afterInteractive" />
+        <Script src="/estadio/music.js" strategy="beforeInteractive" />
         <main id="contenido" tabIndex={-1}>
           {children}
         </main>
@@ -89,12 +93,25 @@ export default async function RootLayout({
               <summary>Créditos</summary>
               <p>
                 Estadio y hábitats ilustrados con ImageGen. Poké Balls con
-                Three.js. Tipografías Barlow, Barlow Condensed e IBM Plex Mono.
+                Three.js. Modelos de la afición adaptados de los packs CC0 de
+                Quaternius,{" "}
+                <a href="https://quaternius.com/packs/ultimatemodularcharacters.html">
+                  Ultimate Modular Men
+                </a>{" "}
+                y{" "}
+                <a href="https://quaternius.com/packs/ultimatemodularwomen.html">
+                  Ultimate Modular Women
+                </a>
+                . Tipografías Barlow, Barlow Condensed e IBM Plex Mono.
                 Retratos, iconos y animaciones de combate distribuidos por{" "}
                 <a href="https://github.com/PokeAPI/sprites">PokéAPI Sprites</a>
                 . Personajes de sus respectivos titulares. Música de fondo:{" "}
                 <a href="https://opengameart.org/content/boss-battle-theme">
                   Boss Battle Theme, de Cleyton Kauffman (CC0)
+                </a>
+                . Ambiente de las gradas:{" "}
+                <a href="https://freesound.org/people/ckater/sounds/353418/">
+                  grabación de estadio de ckater (CC0)
                 </a>
                 .
               </p>

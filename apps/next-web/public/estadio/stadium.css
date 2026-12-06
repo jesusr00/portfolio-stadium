@@ -272,6 +272,46 @@ svg {
   transform: translate(-50%, -50%);
   background: radial-gradient(ellipse, #14223bc9 0%, #13213a82 32%, transparent 72%);
 }
+.arena-searchlights {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.arena-searchlights::before,
+.arena-searchlights::after {
+  content: "";
+  position: absolute;
+  top: 13%;
+  left: 43.3%;
+  width: 58%;
+  height: 77%;
+  transform-origin: 50% 0;
+  transform: translateX(-50%) rotate(var(--from));
+  background: conic-gradient(at 50% -6%, transparent 164deg, #c1ddff0e 170deg,
+    #e6f3ff4f 178deg, #daebff42 182deg, #c1ddff0e 190deg, transparent 196deg);
+  mask-image: linear-gradient(to bottom, black, #000b 46%, transparent);
+  --from: -44deg;
+  --to: 24deg;
+}
+.arena-searchlights::after {
+  left: 92.2%;
+  --from: 52deg;
+  --to: -10deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arena-searchlights::before,
+  .arena-searchlights::after {
+    animation: arena-searchlight-pan 5.7s -1.8s ease-in-out infinite alternate;
+  }
+  .arena-searchlights::after {
+    animation-duration: 7.1s;
+    animation-delay: -4.2s;
+  }
+}
+@keyframes arena-searchlight-pan {
+  to { transform: translateX(-50%) rotate(var(--to)); }
+}
 .arena-window::after {
   content: "";
   position: absolute;

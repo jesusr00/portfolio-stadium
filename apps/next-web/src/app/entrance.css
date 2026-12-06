@@ -1,0 +1,220 @@
+html:has(.stadium-entrance[open]) {
+  overflow: hidden;
+}
+
+dialog.stadium-entrance {
+  --entry-edge: clamp(20px, 3.5vw, 64px);
+  --entry-bottom: clamp(26px, 5.6svh, 84px);
+  --entry-title: clamp(66px, min(8vw, 13svh), 154px);
+  --entry-horizon: 56.5%;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: none;
+  transition: none;
+  background: var(--bg);
+  color: var(--text);
+}
+.stadium-entrance::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+  transition: none;
+}
+/* The closed dialog paints the fade while the landing owns focus and scrolling. */
+dialog.stadium-entrance[data-revealing] {
+  display: block;
+  pointer-events: none;
+}
+.entry-view,
+.entry-view canvas,
+.entry-illustration,
+.entry-illustration img,
+.entry-shade,
+.entry-light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.entry-view {
+  container-type: size;
+}
+.entry-illustration {
+  transform-origin: 50% var(--entry-horizon);
+  transform: scale(var(--poster-advance, 1)) translateY(var(--poster-bob, 0%));
+}
+.entry-illustration img {
+  display: block;
+  object-fit: cover;
+}
+.entry-view canvas[hidden] {
+  display: block;
+  visibility: hidden;
+}
+.entry-shade {
+  background: linear-gradient(
+    to bottom,
+    rgb(5 9 17 / 55%),
+    transparent 18%,
+    transparent 61%,
+    rgb(5 9 17 / 55%)
+  );
+}
+.entry-header {
+  position: absolute;
+  inset-inline: max(var(--entry-edge), env(safe-area-inset-left))
+    max(var(--entry-edge), env(safe-area-inset-right));
+  top: max(var(--entry-edge), env(safe-area-inset-top));
+}
+.entry-brand {
+  filter: drop-shadow(0 1px 4px var(--bg));
+}
+.entry-brand span {
+  color: var(--text);
+}
+.entry-cta svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.entry-invitation {
+  position: absolute;
+  inset-inline: var(--entry-edge);
+  bottom: max(var(--entry-bottom), env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: clamp(9px, 1.5svh, 18px);
+  text-align: center;
+  text-shadow: 0 2px 18px var(--bg);
+}
+.entry-season {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font: 500 clamp(0.62rem, 0.8vw, 0.78rem) var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.entry-season i {
+  width: 1.6em;
+  height: 1px;
+  background: var(--yellow);
+}
+.entry-invitation h1 {
+  margin: 0;
+  font: italic 800 var(--entry-title)/0.91 var(--display);
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+}
+.entry-cta.primary {
+  gap: 1.5em;
+  margin-top: var(--space-2);
+  padding-inline: 1.5em;
+  min-height: max(var(--target-size), 3.25rem);
+  color: var(--bg);
+}
+.entry-cta svg {
+  transition: transform var(--motion-enter) var(--ease-out);
+}
+@media (hover: hover) {
+  .entry-cta:hover svg {
+    transform: translateX(var(--space-1));
+  }
+}
+/* The fallback contains the central 720 × 464 pixels of a 1440 × 900 render.
+   These limits follow the same 0.49–0.79 horizontal half-angle tangents as the lens. */
+.entry-night-film {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(43.6456cqw, 80cqh, 70.3673cqw);
+  aspect-ratio: 720 / 464;
+  transform: translate(-50%, -50%);
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .entry-view:has(canvas[hidden]) .entry-night-film[data-ready] {
+    visibility: visible;
+  }
+}
+.entry-light {
+  background: white;
+  opacity: 0;
+}
+body:has(.stadium-entrance[data-entering]:not([data-revealing]))
+  > :is(header, main, footer) {
+  opacity: 0;
+}
+.stadium-entrance[data-revealing="daylight"] {
+  background: transparent;
+}
+.stadium-entrance[data-revealing="daylight"] .entry-view {
+  visibility: hidden;
+}
+@keyframes entry-page-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.stadium-entrance[data-entering]
+  :is(.entry-header, .entry-invitation, .entry-shade) {
+  animation: entry-signage 250ms ease-out both;
+  pointer-events: none;
+}
+@keyframes entry-signage {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stadium-entrance[open]:not([data-entering]) .entry-invitation {
+    animation: entry-page-in 420ms ease-out both;
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  dialog.stadium-entrance {
+    --entry-horizon: 53.8%;
+    --entry-bottom: clamp(32px, 7.5svh, 88px);
+  }
+}
+@media (max-height: 470px) {
+  dialog.stadium-entrance {
+    --entry-title: 42px;
+    --entry-bottom: 12px;
+    --entry-edge: 12px;
+  }
+  .entry-invitation {
+    gap: var(--space-1);
+  }
+  .entry-cta.primary {
+    min-height: var(--target-size);
+    margin-top: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entry-cta:hover svg {
+    transform: none;
+  }
+}
+@media (scripting: none) {
+  dialog.stadium-entrance {
+    display: none;
+  }
+  html:has(.stadium-entrance[open]) {
+    overflow: auto;
+  }
+}
