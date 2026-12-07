@@ -1,197 +1,119 @@
-// Stadium encounters and arena mascots, ordered from legendary to common.
-const stadiumRoster = `
-Mega-Rayquaza Mewtwo Giratina Lugia Ho-Oh Kyogre Groudon Mew Suicune
-Zapdos Moltres Articuno Metagross Garchomp Dragonite Tyranitar Aegislash Greninja
-Lucario Gengar Charizard Gyarados Blaziken Gardevoir Scizor Swampert Sceptile
-Infernape Gallade Snorlax Venusaur Blastoise Serperior Arcanine Flygon Zoroark
-Chandelure Alakazam Machamp Lapras Absol Luxray Ninetales Houndoom Ampharos
-Umbreon Espeon Sylveon Vaporeon Raichu Pikachu Eevee Psyduck Rattata
-`
-  .trim()
-  .split(/\s+/)
-
-// Remaining National Pokédex species through Kalos. Legendary and mythical
-// species come first, followed by descending base stat total and Pokédex number.
-const reserveRoster = `
-arceus dialga palkia reshiram zekrom xerneas yveltal regigigas kyurem
-celebi latias latios jirachi deoxys heatran manaphy darkrai shaymin
-victini landorus meloetta genesect zygarde diancie hoopa volcanion raikou
-entei regirock regice registeel uxie mesprit azelf cresselia cobalion
-terrakion virizion tornadus thundurus keldeo phione slaking salamence hydreigon
-goodra archeops florges volcarona togekiss kingdra blissey milotic electivire
-magmortar haxorus crobat magnezone rhyperior tangrowth porygon-z vanilluxe noivern
-typhlosion delphox gogoat exeggutor feraligatr aggron walrein empoleon mamoswine
-chesnaught emboar samurott cloyster jolteon flareon meganium torterra hippowdon
-leafeon glaceon probopass dusknoir tyrantrum aurorus starmie klinklang krookodile
-tentacruel aerodactyl porygon2 roserade lickilicky yanmega gigalith eelektross cryogonal
-avalugg poliwrath steelix weavile gliscor mienshao braviary mandibuzz seismitoad
-excadrill pyroar nidoqueen nidoking shuckle honchkrow conkeldurr beartic golduck
-rapidash muk scyther pinsir politoed heracross ursaring donphan wailord
-claydol bronzong drapion stoutland leavanny barbaracle clawitzer hawlucha carbink
-talonflame drifblim simisage simisear simipour zebstrika golem magmar omastar
-kabutops cradily armaldo rampardos bastiodon floatzel mismagius carracosta escavalier
-accelgor pangoro abomasnow dragalge gourgeist vileplume victreebel slowbro electrode
-weezing kangaskhan electabuzz tauros bellossom slowking miltank exploud altaria
-toxicroak sigilyph gothitelle reuniclus bisharp bouffalant ferrothorn unfezant scrafty
-musharna rhydon mantine huntail gorebyss relicanth staraptor spiritomb scolipede
-crustle beheeyem druddigon heatmor durant clefable hypno cofagrigus golurk
-ambipom malamar heliolisk octillery ludicolo shiftry glalie lopunny froslass
-whimsicott lilligant darmanitan jellicent slurpuff pidgeot skuntank dewgong kingler
-manectric cacturne gastrodon sawsbuck hariyama vespiquen garbodor trevenant swanna
-galvantula furfrou stunfisk dodrio xatu torkoal grumpig cinccino alomomola
-klefki whiscash crawdaunt swalot meowstic magneton forretress skarmory stantler
-throh sawk amoonguss aromatisse maractus mr-mime lanturn jumpluff breloom
-sharpedo camerupt lunatone solrock tropius lumineon basculin zangoose seviper
-ninjask golbat primeape hitmonlee hitmonchan jynx girafarig hitmontop swellow
-banette dusclops chimecho masquerain carnivine noctowl purugly sliggoo sandslash
-venomoth chansey seaking granbull piloswine cherrim arbok doublade liepard
-audino fearow persian seadra qwilfish pelipper vigoroth kecleon rotom
-klang wigglytuff tangela misdreavus dedenne quagsire gligar sneasel magcargo
-lairon volbeat illumise emolga dugtrio marowak sunflora swoobat wormadam
-mothim diggersby dragonair azumarill mightyena linoone castform shelgon metang
-watchog zweilous pignite furret dunsparce raticate servine dewott chatot
-vivillon ponyta sudowoodo corsola pupitar medicham sealeo bibarel gabite
-fraxure braixen ivysaur charmeleon wartortle parasect machoke haunter bayleef
-quilava croconaw togetic murkrow wobbuffet grovyle combusken marshtomp plusle
-minun grotle monferno prinplup pachirisu gurdurr eelektrik quilladin frogadier
-archen kadabra ariados delcatty roselia wailmer butterfree beedrill gloom
-porygon beautifly vanillish weepinbell graveler ledian yanma munchlax boldore
-gothorita poliwhirl onix lickitung dustox kricketune palpitoad fletchinder sableye
-mawile swadloon farfetchd nosepass floette herdier duosion lampent vullaby
-litleo nidorina nidorino flaaffy magby luxio tyrunt amaura aipom
-elekid loudred spinda whirlipede larvesta tranquill omanyte kabuto lileep
-anorith tirtouga espurr krokorok growlithe cranidos shieldon buneary mienfoo
-rufflet skiddo pidgeotto drifloon scraggy pancham rhyhorn clamperl mantyke
-spritzee swirlix koffing staryu skiploom lombre nuzleaf vibrava staravia
-pawniard unown tentacool cacnea deerling frillish elgyem pumpkaboo snover
-voltorb chinchou teddiursa delibird houndour phanpy aron spoink luvdisc
-buizel hippopotas skorupi finneon zorua clauncher stunky trubbish drowzee
-drilbur magnemite seel grimer krabby exeggcute shellos dwebble honedge
-clefairy woobat oddish cubone goldeen natu axew skrelp joltik
-bulbasaur chikorita turtwig pansage pansear panpour slowpoke darumaka karrablast
-squirtle totodile piplup froakie chespin abra doduo gastly treecko
-torchic mudkip swablu glameow mime-jr sewaddle charmander cyndaquil chimchar
-phantump corphish snivy tepig oshawott fennekin binacle venonat mankey
-machop shellder smoochum carvanha numel timburr ducklett vanillite ferroseed
-cubchoo shelmet bergmite yamask golett flabebe gulpin sandshrew poliwag
-bellsprout geodude dratini snubbull remoraid larvitar baltoy snorunt bagon
-beldum bronzor gible croagunk minccino klink deino goomy vulpix
-horsea shroomish electrike shuppet duskull blitzle tympole foongus munna
-sandile meowth pineco trapinch spheal bonsly gothita solosis helioptile
-ekans ditto barboach inkay paras chingling riolu purrloin mareep
-slakoth meditite budew roggenrola cottonee petilil kirlia fletchling nidoran-f
-cherubi lillipup tynamo litwick nidoran-m jigglypuff taillow wingull surskit
-nincada diglett ledyba pidove shinx spearow hoothoot skitty wynaut
-venipede patrat pidgey spinarak marill hoppip slugma swinub smeargle
-bidoof zubat togepi starly noibat combee zigzagoon whismur makuhita
-bunnelby shedinja burmy poochyena lotad seedot happiny cleffa sentret
-spewpa igglybuff wooper tyrogue metapod kakuna pichu silcoon cascoon
-magikarp feebas scatterbug ralts caterpie weedle wurmple kricketot azurill
-sunkern
-`
-  .trim()
-  .split(/\s+/)
-
-const specialNames: Record<string, [string, string]> = {
-  "nidoran-f": ["Nidoran♀", "nidoranf"],
-  "nidoran-m": ["Nidoran♂", "nidoranm"],
-  "mr-mime": ["Mr. Mime", "mrmime"],
-  "mime-jr": ["Mime Jr.", "mimejr"],
-  "porygon-z": ["Porygon-Z", "porygonz"],
-  farfetchd: ["Farfetch’d", "farfetchd"],
-  flabebe: ["Flabébé", "flabebe"],
-}
-
-function sample<T>(items: T[], count: number): T[] {
-  if (count < 2) return items.slice(0, count)
-  return Array.from(
-    { length: count },
-    (_, i) => items[Math.round((i * (items.length - 1)) / (count - 1))]
-  )
-}
-
-function localPokemon(key: string) {
-  const slug = key.toLowerCase()
-  const base = "/estadio/assets/"
-  const mascot = ["Pikachu", "Gengar", "Charizard"].includes(key)
-  return {
-    name: key === "Mega-Rayquaza" ? "Mega Rayquaza" : key,
-    sprite: base + (mascot ? "animated/" : "encounters/") + slug + ".gif",
-    portrait: base + (mascot ? slug : "ranks/" + slug) + ".webp",
-    cry: base + "cries/" + slug + ".mp3",
-  }
-}
-
-function reservePokemon(key: string) {
-  const [name, slug] = specialNames[key] ?? [
-    key[0].toUpperCase() + key.slice(1),
-    key,
-  ]
-  const host = "https://play.pokemonshowdown.com/"
-  return {
-    name,
-    sprite: host + "sprites/ani/" + slug + ".gif",
-    portrait: host + "sprites/dex/" + slug + ".png",
-    cry: host + "audio/cries/" + slug + ".mp3",
-  }
-}
-
+// The species lists form one private league order, from Pidgey to Arceus.
 const starTiers = [
   {
-    minimumStars: 30,
-    stadium: stadiumRoster.slice(0, 12),
-    reserves: reserveRoster.slice(0, 42),
-  },
-  {
-    minimumStars: 15,
-    stadium: stadiumRoster.slice(12, 36),
-    reserves: reserveRoster.slice(42, 212),
-  },
-  {
-    minimumStars: 6,
-    stadium: stadiumRoster.slice(36, 50),
-    reserves: reserveRoster.slice(212, 519),
-  },
-  {
-    minimumStars: 1,
-    stadium: stadiumRoster.slice(50, 52),
-    reserves: reserveRoster.slice(519, 623),
-  },
-  {
+    // 1–25
     minimumStars: 0,
-    stadium: stadiumRoster.slice(52),
-    reserves: reserveRoster.slice(623),
+    species: `
+      Pidgey Rattata Caterpie Weedle Magikarp Wurmple Bidoof Zigzagoon
+      Lillipup Poochyena Starly Hoothoot Hoppip Metapod Kakuna Oddish Zubat
+      Diglett Exeggcute Poliwag Wooper Seedot Lotad Pichu Togepi
+    `
+      .trim()
+      .split(/\s+/),
+  },
+  {
+    // 26–100
+    minimumStars: 1,
+    species: `
+      Cleffa Jigglypuff Marill Nidoran♀ Nidoran♂ Doduo Meowth Psyduck Slowpoke
+      Geodude Mankey Machop Voltorb Magnemite Gastly Tentacool Horsea Staryu
+      Shinx Mareep Swinub Phanpy Ralts Eevee Bulbasaur Chikorita Treecko
+      Turtwig Snivy Charmander Cyndaquil Torchic Chimchar Tepig Squirtle
+      Totodile Mudkip Piplup Oshawott Vulpix Growlithe Houndour Ponyta Cubone
+      Litwick Riolu Zorua Onix Dratini Gible Larvitar Staravia Pidgeotto
+      Raticate Linoone Mightyena Noctowl Skiploom Gloom Luxio Flaaffy Clefairy
+      Nuzleaf Wingull Lombre Kirlia Butterfree Beedrill Golbat Persian
+      Quagsire Graveler Machoke Porygon Kadabra
+    `
+      .trim()
+      .split(/\s+/),
+  },
+  {
+    // 101–185
+    minimumStars: 6,
+    species: `
+      Ditto Haunter Poliwhirl Marowak Chansey Togetic Ivysaur Bayleef Grovyle
+      Grotle Servine Charmeleon Quilava Combusken Monferno Pignite Wartortle
+      Croconaw Marshtomp Prinplup Dewott Jumpluff Vileplume Azumarill Pelipper
+      Golduck Slowbro Primeape Magneton Seadra Electrode Dodrio Piloswine
+      Wigglytuff Clefable Pidgeot Raichu Nidoqueen Nidoking Electabuzz Magmar
+      Ninetales Houndoom Golem Poliwrath Tentacruel Exeggutor Starmie Donphan
+      Ursaring Blissey Crobat Skarmory Staraptor Scyther Tauros Heracross
+      Scizor Steelix Gabite Dragonair Pupitar Vaporeon Jolteon Flareon Espeon
+      Umbreon Ampharos Kingdra Togekiss Gardevoir Gallade Luxray Lucario
+      Zoroark Chandelure Flygon Absol Lapras Gyarados Snorlax Alakazam Cloyster
+      Machamp Arcanine
+    `
+      .trim()
+      .split(/\s+/),
+  },
+  {
+    // 186–208
+    minimumStars: 15,
+    species: `
+      Meganium Typhlosion Feraligatr Venusaur Blastoise Kabutops Sceptile
+      Blaziken Swampert Torterra Empoleon Infernape Serperior Emboar Samurott
+      Volcarona Haxorus Aerodactyl Dragonite Tyranitar Metagross Hydreigon
+      Garchomp
+    `
+      .trim()
+      .split(/\s+/),
+  },
+  {
+    // 209–250
+    minimumStars: 30,
+    species: `
+      Articuno Zapdos Moltres Raikou Entei Suicune Cobalion Virizion Terrakion
+      Uxie Mesprit Azelf Tornadus Thundurus Landorus Keldeo Meloetta Victini
+      Genesect Latias Latios Celebi Jirachi Mew Deoxys Heatran Cresselia Lugia
+      Ho-Oh Darkrai Regigigas Groudon Kyogre Reshiram Zekrom Kyurem Mewtwo
+      Rayquaza Palkia Dialga Giratina Arceus
+    `
+      .trim()
+      .split(/\s+/),
   },
 ]
 
-export function rankingPokemon(starsByRank: readonly number[]) {
-  const assignmentLimit = Math.min(
-    starsByRank.length,
-    stadiumRoster.length + reserveRoster.length
-  )
-  let end = 0
-  const assigned = starTiers.flatMap(({ minimumStars, stadium, reserves }) => {
-    const start = end
-    while (end < assignmentLimit && starsByRank[end] >= minimumStars) end++
-    const count = end - start
-    const local = sample(stadium, Math.min(count, stadium.length))
-    const reserve = sample(
-      reserves,
-      Math.min(count - local.length, reserves.length)
-    )
-    const eligible = [
-      ...local.map(localPokemon),
-      ...reserve.map(reservePokemon),
-    ]
+const stadiumCries = new Set(
+  `
+    Rattata Psyduck Eevee Raichu Ninetales Houndoom Scizor Vaporeon Espeon
+    Umbreon Ampharos Gardevoir Gallade Luxray Lucario Zoroark Chandelure
+    Flygon Absol Lapras Gyarados Snorlax Alakazam Machamp Arcanine Venusaur
+    Blastoise Sceptile Blaziken Swampert Infernape Serperior Dragonite
+    Tyranitar Metagross Garchomp Articuno Zapdos Moltres Suicune Mew Lugia
+    Ho-Oh Groudon Kyogre Mewtwo Giratina Rayquaza
+  `
+    .trim()
+    .split(/\s+/)
+)
 
-    // Reuse species in a crowded tier to keep the star requirement intact.
-    return Array.from(
-      { length: count },
-      (_, i) => eligible[i % eligible.length]
+function badgeMedia(name: string) {
+  const slug = name.toLowerCase().replace("♀", "f").replace("♂", "m")
+  const base = "/estadio/assets/"
+  const badge = base + "league/" + slug
+  const cry = (stadiumCries.has(name) ? base + "cries/" + slug : badge) + ".mp3"
+  return { name, sprite: badge + ".webp", portrait: badge + "-still.webp", cry }
+}
+
+// The query supplies descending scores and a stable order for tied portfolios.
+export function rankingPokemon(starsByRank: readonly number[]) {
+  let nextRow = 0
+  return [...starTiers].reverse().flatMap(({ minimumStars, species }) => {
+    const firstRow = nextRow
+    while (
+      nextRow < starsByRank.length &&
+      starsByRank[nextRow] >= minimumStars
+    ) {
+      nextRow++
+    }
+    const count = nextRow - firstRow
+    // New entries start at Pidgey. Earned tiers award their strongest badge first.
+    const highest =
+      minimumStars === 0
+        ? Math.min(count, species.length) - 1
+        : species.length - 1
+    return Array.from({ length: count }, (_, offset) =>
+      badgeMedia(species[Math.max(0, highest - offset)])
     )
   })
-  return Array.from(
-    { length: starsByRank.length },
-    (_, i) => assigned[i] ?? null
-  )
 }

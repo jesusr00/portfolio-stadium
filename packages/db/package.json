@@ -12,6 +12,7 @@
   "scripts": {
     "generate": "drizzle-kit generate",
     "migrate": "drizzle-kit migrate",
+    "test": "node --test test/*.test.mjs",
     "lint": "eslint",
     "format": "prettier --write \"src/**/*.ts\" drizzle.config.ts eslint.config.js",
     "typecheck": "tsc --noEmit"
