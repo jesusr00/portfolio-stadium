@@ -59,7 +59,9 @@ Se usaron como referencia el estadio anterior y una captura de la Poké Ball int
 
 El emblema de Portfolio Stadium adapta las tres piezas del [símbolo de Avangenio](https://www.avangenio.com/_next/static/media/logo.0y1shz4922ar_.svg) a una insignia circular roja y blanca.
 
-Las banderas de la grada llevan las tres piezas del símbolo de Avangenio en blanco sobre tela azul. La pantalla de carga incluye en su CSS los 14 fotogramas de la carrera en una imagen WebP de 17,5 kB. Se renderizaron a partir del ciclo de carrera del [modelo de Pikachu de la colección de 06wj](https://06wj.github.io/pokemon/models/025/model.glb).
+Las banderas de la grada llevan las tres piezas del símbolo de Avangenio en blanco sobre tela azul.
+
+El relevo de la pantalla de carga usa los tiempos de los modelos originales. Cada ciclo dura 0,417 s en la carrera de Pikachu, 2,542 s en el vuelo de Charizard y 1,792 s en la carrera de Gengar. Pikachu está incluido en el CSS de la pantalla de carga. Los otros dos WebP se descargan al inicio del relevo y el navegador puede reutilizarlos en visitas posteriores. [Modelo de Pikachu de la colección de 06wj](https://06wj.github.io/pokemon/models/025/model.glb).
 
 La música de fondo en bucle es [Boss Battle Theme, de Cleyton Kauffman](https://opengameart.org/content/boss-battle-theme), publicada bajo CC0.
 

@@ -13,37 +13,28 @@ import { createTunnelCamera, walkZ } from "./tunnel-camera"
 const stepsUrl = "/estadio/assets/music/pasillo-del-estadio.mp3"
 const crowdUrl = "/estadio/assets/music/grada-del-estadio.mp3"
 const rooms = new Set(["/my-portfolio", "/vote", "/feedback"])
-const offerContinueAfter = 8000
-const continueAfter = 30000
+const openingTimeout = 30000
 
 type EntranceProps = {
   media: ReturnType<typeof useStadiumMedia>
   onEnter: () => void
 }
 
-function useOpeningLoader(ready: boolean, failed: boolean) {
+function useOpeningLoader(ready: boolean) {
   const [finished, setFinished] = useState(false)
-  const [slow, setSlow] = useState(false)
   // The opening belongs to the visit. A new live assignment can warm in the background.
   if (ready && !finished) setFinished(true)
   useEffect(() => {
     if (finished) return
-    const offer = window.setTimeout(() => setSlow(true), offerContinueAfter)
-    const end = window.setTimeout(() => setFinished(true), continueAfter)
-    return () => {
-      clearTimeout(offer)
-      clearTimeout(end)
-    }
+    const end = window.setTimeout(() => setFinished(true), openingTimeout)
+    return () => clearTimeout(end)
   }, [finished])
-  return {
-    finished,
-    onSkip: !finished && (slow || failed) ? () => setFinished(true) : undefined,
-  }
+  return finished
 }
 
 function RoomLoader({ media, onEnter }: EntranceProps) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const { finished, onSkip } = useOpeningLoader(media.ready, media.failed)
+  const finished = useOpeningLoader(media.ready)
   useLayoutEffect(() => {
     const element = dialog.current!
     if (element.open) element.close()
@@ -59,10 +50,7 @@ function RoomLoader({ media, onEnter }: EntranceProps) {
       ref={dialog}
       className="stadium-entrance"
       aria-labelledby="stadium-loading-title"
-      onCancel={(event) => {
-        event.preventDefault()
-        onSkip?.()
-      }}
+      onCancel={(event) => event.preventDefault()}
     >
       <StadiumLoader
         progress={media.percent}
@@ -72,7 +60,6 @@ function RoomLoader({ media, onEnter }: EntranceProps) {
             : "Preparando los recursos de la liga…"
         }
         retry={media.failed}
-        onSkip={onSkip}
       />
     </dialog>
   )
@@ -132,7 +119,7 @@ function Tunnel({ media, onEnter }: EntranceProps) {
   const sceneReady = cameraReady || (usingFallback && posterReady)
   const ready = media.ready && sceneReady
   const failed = media.failed || (posterFailed && !sceneReady)
-  const { finished, onSkip } = useOpeningLoader(ready, failed)
+  const finished = useOpeningLoader(ready)
   const milestones = [
     [engineReady || usingFallback, "Encendiendo las luces…"],
     [models || usingFallback, "Preparando las gradas…"],
@@ -445,7 +432,6 @@ function Tunnel({ media, onEnter }: EntranceProps) {
       onCancel={(event) => {
         event.preventDefault()
         if (finished) skip()
-        else onSkip?.()
       }}
     >
       <div className="entry-view" aria-hidden="true">
@@ -516,7 +502,6 @@ function Tunnel({ media, onEnter }: EntranceProps) {
       <StadiumLoader
         progress={ready ? 100 : Math.min(99, media.percent)}
         status={status}
-        onSkip={onSkip}
         retry={!finished && failed}
         finished={finished}
       />

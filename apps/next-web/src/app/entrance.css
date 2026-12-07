@@ -1,4 +1,4 @@
-@import "./pikachu-run.css";
+@import "./loader-pokemon.css";
 
 html:has(.stadium-entrance[open]) {
   overflow: hidden;
@@ -248,7 +248,7 @@ body:has(.stadium-entrance[data-entering]:not([data-revealing]))
   --loader-runner: clamp(5.75rem, 10.5vw, 10.25rem);
   --loader-flyer: calc(var(--loader-runner) * 1.35);
   --loader-flight-height: calc(var(--loader-lane) / 3);
-  --loader-pass: 14s;
+  --loader-pass: 10s;
   --loader-inset: var(--gutter);
   --loader-track: #233855;
   --loader-blue: #112641;
@@ -354,8 +354,6 @@ body:has(.stadium-entrance[data-entering]:not([data-revealing]))
 }
 .loader-runner {
   --leg: 0;
-  --frames: 14;
-  --stride: 900ms;
   position: absolute;
   left: 0;
   bottom: calc(var(--loader-lane) - 0.3rem);
@@ -369,22 +367,18 @@ body:has(.stadium-entrance[data-entering]:not([data-revealing]))
 }
 .loader-runner[data-pokemon="charizard"] {
   --leg: 1;
-  --frames: 24;
-  --stride: 2.5s;
   width: var(--loader-flyer);
   bottom: calc(var(--loader-lane) + var(--loader-flight-height));
 }
 .loader-runner[data-pokemon="gengar"] {
   --leg: 2;
-  --frames: 20;
-  --stride: 1.8s;
 }
 .loader-runner i {
   display: block;
   width: 100%;
   height: 100%;
-  background-position: 46.15% center;
-  background-size: calc(var(--frames) * 100%) 100%;
+  background-position: center;
+  background-size: contain;
   background-repeat: no-repeat;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -394,10 +388,6 @@ body:has(.stadium-entrance[data-entering]:not([data-revealing]))
     animation: stadium-sprint calc(3 * var(--loader-pass)) linear infinite;
     /* Start with Pikachu already entering, then hand off at each screen edge. */
     animation-delay: calc((var(--leg) - 0.2) * var(--loader-pass));
-  }
-  html:not([data-motion-paused]) .loader-runner i {
-    animation: stadium-stride var(--stride) steps(var(--frames), jump-none)
-      infinite;
   }
 }
 @keyframes stadium-sprint {
@@ -409,14 +399,6 @@ body:has(.stadium-entrance[data-entering]:not([data-revealing]))
   to {
     transform: translateX(100vw);
     visibility: hidden;
-  }
-}
-@keyframes stadium-stride {
-  from {
-    background-position-x: 0%;
-  }
-  to {
-    background-position-x: 100%;
   }
 }
 .loader-meter {
@@ -447,7 +429,7 @@ html[data-motion-paused] .loader-meter::-webkit-progress-value {
   color: var(--soft);
   font: 500 clamp(0.72rem, 1vw, 0.9rem)/1.5 var(--mono);
 }
-.loader-skip {
+.loader-retry {
   margin: 1rem var(--loader-inset) 0;
 }
 .stadium-entrance[data-loading] .entry-invitation {
@@ -458,7 +440,7 @@ html[data-motion-paused] .loader-meter::-webkit-progress-value {
     max-width: 10ch;
   }
   .stadium-loader {
-    --loader-pass: 9s;
+    --loader-pass: 6.5s;
   }
 }
 @media (prefers-reduced-motion: reduce) {

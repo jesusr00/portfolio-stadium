@@ -3,13 +3,11 @@
 export function StadiumLoader({
   progress,
   status,
-  onSkip,
   finished = false,
   retry = false,
 }: {
   progress: number
   status: string
-  onSkip?: () => void
   finished?: boolean
   retry?: boolean
 }) {
@@ -48,19 +46,10 @@ export function StadiumLoader({
         {retry && (
           <button
             type="button"
-            className="secondary loader-skip"
+            className="secondary loader-retry"
             onClick={() => window.location.reload()}
           >
             Reintentar carga
-          </button>
-        )}
-        {onSkip && (
-          <button
-            className="secondary loader-skip"
-            type="button"
-            onClick={onSkip}
-          >
-            Continuar sin esperar
           </button>
         )}
       </div>
