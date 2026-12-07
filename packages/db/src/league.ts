@@ -4,6 +4,7 @@ import { rankingPokemon } from "./rank-pokemon.ts"
 import { getDb } from "./index.ts"
 import {
   competition,
+  pokemonDraw,
   ratings,
   feedback,
   portfolios,
@@ -187,9 +188,14 @@ export async function ratePortfolio(
 export async function standings() {
   return getDb().transaction(
     async (tx) => {
-      const [state] = await tx
-        .select({ closed: competition.closed })
+      const [draw] = await tx
+        .select({
+          closed: competition.closed,
+          seed: pokemonDraw.seed,
+          votingStarted: pokemonDraw.votingStarted,
+        })
         .from(competition)
+        .innerJoin(pokemonDraw, eq(pokemonDraw.competitionId, competition.id))
       const total = sql<number>`coalesce(sum(${ratings.stars}),0)::int`
       const rows = await tx
         .select({
@@ -200,9 +206,9 @@ export async function standings() {
           previewVersion,
           // Assign species in score order before shuffling the public rows.
           speciesIndex: sql<number>`(row_number() over (
-            order by ${total} desc, lower(${displayName}), ${portfolios.ownerId}
+            order by ${total} desc, ${portfolios.registrationOrder}
           ) - 1)::int`,
-          totalStars: total,
+          registration: portfolios.registrationOrder,
         })
         .from(portfolios)
         .innerJoin(trainers, eq(trainers.id, portfolios.ownerId))
@@ -212,7 +218,8 @@ export async function standings() {
       const roster = rankingPokemon(
         [...rows]
           .sort((a, b) => a.speciesIndex - b.speciesIndex)
-          .map((row) => row.totalStars)
+          .map((row) => row.registration),
+        draw
       )
       const entries = rows.map(
         ({ id, name, url, hasPreview, previewVersion, speciesIndex }) => {
@@ -228,7 +235,7 @@ export async function standings() {
           }
         }
       )
-      return { ...state, entries }
+      return { closed: draw.closed, entries }
     },
     { isolationLevel: "repeatable read", accessMode: "read only" }
   )

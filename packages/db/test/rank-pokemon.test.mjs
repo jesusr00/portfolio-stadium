@@ -3,32 +3,65 @@ import test from "node:test"
 import { existsSync } from "node:fs"
 import { rankingPokemon } from "../src/rank-pokemon.ts"
 
-test("a new portfolio starts with Pidgey and legendary badges require 30 stars", () => {
-  assert.deepEqual(rankingPokemon([]), [])
+const seed = "d32864f2-f4f8-4c94-ad37-aad8a6610e4c"
+const provisional = { seed, votingStarted: false }
+const live = { seed, votingStarted: true }
+const orders = (count) => Array.from({ length: count }, (_, i) => i + 1)
+
+test("the provisional draw mixes strength, stays with each signup and reserves Arceus", () => {
+  const ids = orders(249)
+  const draw = rankingPokemon(ids, provisional).map((badge) => badge.name)
+  const ascending = rankingPokemon(orders(250), live)
+    .map((b) => b.name)
+    .reverse()
+  assert.equal(new Set(draw).size, 249)
+  assert.ok(!draw.includes("Arceus"))
+  for (let i = 0; i < 248; i += 2) {
+    assert.notEqual(
+      ascending.indexOf(draw[i]) < 125,
+      ascending.indexOf(draw[i + 1]) < 125
+    )
+  }
   assert.deepEqual(
-    rankingPokemon([30, 29, 15, 14, 6, 5, 1, 0]).map((badge) => badge.name),
-    [
-      "Arceus",
-      "Garchomp",
-      "Hydreigon",
-      "Arcanine",
-      "Machamp",
-      "Kadabra",
-      "Porygon",
-      "Pidgey",
-    ]
+    rankingPokemon([2, 1], provisional).map((b) => b.name),
+    [draw[1], draw[0]]
+  )
+  assert.deepEqual(
+    rankingPokemon(orders(250), provisional)
+      .slice(0, 249)
+      .map((b) => b.name),
+    draw
+  )
+  assert.notDeepEqual(
+    rankingPokemon(ids, {
+      ...provisional,
+      seed: "2c53fa4c-d324-42bb-8de5-bf479b3bcb33",
+    }).map((b) => b.name),
+    draw
   )
 })
 
-test("the five star tiers can award all 250 distinct species in league order", () => {
-  const scores = [
-    ...Array(42).fill(30),
-    ...Array(23).fill(15),
-    ...Array(85).fill(6),
-    ...Array(75).fill(1),
-    ...Array(25).fill(0),
-  ]
-  const badges = rankingPokemon(scores)
+test("live positions span the full catalogue at any league size, with a single Arceus", () => {
+  assert.deepEqual(rankingPokemon([], provisional), [])
+  assert.deepEqual(rankingPokemon([], live), [])
+  const full = rankingPokemon(orders(250), live).map((b) => b.name)
+  for (const count of [1, 2, 3, 10, 249, 250, 302]) {
+    const names = rankingPokemon(orders(count), live).map((b) => b.name)
+    assert.equal(names[0], "Arceus")
+    assert.equal(names.filter((n) => n === "Arceus").length, 1)
+    if (count > 1) assert.equal(names.at(-1), "Pidgey")
+    assert.equal(new Set(names).size, Math.min(count, 250))
+    const ranks = names.map((n) => full.indexOf(n))
+    assert.deepEqual(
+      ranks,
+      [...ranks].sort((a, b) => a - b)
+    )
+  }
+  assert.equal(rankingPokemon(orders(3), live)[1].name, full[124])
+})
+
+test("the full league retains its fixed species order and public media shape", () => {
+  const badges = rankingPokemon(orders(250), live)
   const ascending = badges.map((badge) => badge.name).reverse()
   assert.equal(new Set(ascending).size, 250)
   assert.deepEqual(ascending.slice(0, 3), ["Pidgey", "Rattata", "Caterpie"])
@@ -39,7 +72,7 @@ test("the five star tiers can award all 250 distinct species in league order", (
     "Giratina",
     "Arceus",
   ])
-  assert.deepEqual(rankingPokemon(scores), badges)
+  assert.deepEqual(rankingPokemon(orders(250), live), badges)
   for (const badge of badges) {
     assert.deepEqual(Object.keys(badge).sort(), [
       "cry",
@@ -50,91 +83,14 @@ test("the five star tiers can award all 250 distinct species in league order", (
   }
 })
 
-test("an exhausted tier shares its lowest badge without jumping up or dropping portfolios", () => {
-  const badges = rankingPokemon([...Array(300).fill(30), 0, 0])
-  assert.equal(badges.length, 302)
-  assert.equal(badges[40].name, "Zapdos")
-  assert.ok(badges.slice(41, 300).every((badge) => badge.name === "Articuno"))
-  assert.deepEqual(
-    badges.slice(-2).map((badge) => badge.name),
-    ["Rattata", "Pidgey"]
-  )
-})
-
-test("Unova appears across the league and all its legendary and mythical species earn legendary badges", () => {
-  const legends = rankingPokemon(Array(42).fill(30))
-  for (const name of "Cobalion Terrakion Virizion Tornadus Thundurus Landorus Reshiram Zekrom Kyurem Victini Keldeo Meloetta Genesect".split(
+test("all five regions, the Sinnoh and Unova legends and local media remain available", () => {
+  const badges = rankingPokemon(orders(250), live).reverse()
+  const names = badges.map((b) => b.name)
+  for (const name of "Lillipup Oshawott Dewott Samurott Cobalion Terrakion Virizion Tornadus Thundurus Landorus Reshiram Zekrom Kyurem Victini Keldeo Meloetta Genesect Uxie Mesprit Azelf Heatran Regigigas Cresselia Darkrai Dialga Palkia Giratina Arceus".split(
     " "
   )) {
-    assert.ok(
-      legends.some((badge) => badge.name === name),
-      name
-    )
+    assert.ok(names.includes(name), name)
   }
-  for (const [score, count, name] of [
-    [0, 25, "Lillipup"],
-    [1, 75, "Oshawott"],
-    [6, 85, "Dewott"],
-    [15, 23, "Samurott"],
-  ]) {
-    assert.ok(
-      rankingPokemon(Array(count).fill(score)).some(
-        (badge) => badge.name === name
-      ),
-      name
-    )
-  }
-})
-
-test("the creation trio, Arceus and the Tao trio have local animated badges, still portraits and cries", () => {
-  const badges = rankingPokemon(Array(42).fill(30))
-  for (const name of [
-    "Palkia",
-    "Dialga",
-    "Giratina",
-    "Arceus",
-    "Reshiram",
-    "Zekrom",
-    "Kyurem",
-  ]) {
-    const badge = badges.find((badge) => badge.name === name)
-    assert.ok(badge, name)
-    for (const asset of [badge.sprite, badge.portrait, badge.cry]) {
-      assert.ok(asset.startsWith("/estadio/assets/"), asset)
-      assert.ok(
-        existsSync(
-          new URL("../../../apps/next-web/public" + asset, import.meta.url)
-        ),
-        asset
-      )
-    }
-  }
-})
-
-test("the larger Sinnoh roster keeps its lake guardians, Heatran, Regigigas, Cresselia and Darkrai in the legendary tier", () => {
-  const badges = rankingPokemon(Array(42).fill(30)).map((badge) => badge.name)
-  for (const name of [
-    "Uxie",
-    "Mesprit",
-    "Azelf",
-    "Heatran",
-    "Regigigas",
-    "Cresselia",
-    "Darkrai",
-  ]) {
-    assert.ok(badges.includes(name), name)
-  }
-})
-
-test("all 250 badges have local portraits, animations and cries and reserve the cover mascots for their arenas", () => {
-  const scores = [
-    [30, 42],
-    [15, 23],
-    [6, 85],
-    [1, 75],
-    [0, 25],
-  ].flatMap(([stars, count]) => Array(count).fill(stars))
-  const badges = rankingPokemon(scores).reverse()
   assert.deepEqual(
     [68, 183, 191].map((rank) => badges[rank - 1].name),
     ["Ponyta", "Cloyster", "Kabutops"]

@@ -184,19 +184,27 @@ import { Button } from "@workspace/ui/components/button"
 
 ## Portfolio league in Next.js
 
-Apply the database migrations before starting Next.js. The server assigns Pokémon
-in tiers based on each portfolio's total stars. A portfolio starts with a common
-Pokémon and qualifies for stronger species at 1, 6, 15, and 30 stars. The server
-uses names and participant IDs to break ties for species assignment. The landing page, voting page and
-`GET /api/standings` expose shuffled portfolios and their Pokémon. Score totals
-and positions stay on the server. Live updates preserve each visit's initial draw.
-The fixed 250-species order spans generations I–V, from Pidgey to Arceus, with
-103 from Kanto, 50 from Johto, 33 from Hoenn, 34 from Sinnoh and 30 from Unova.
-The five star tiers cover positions 1–25, 26–100, 101–185, 186–208 and 209–250.
-The zero-star group fills its common badges starting at Pidgey. Each earned
-tier awards its strongest species first and proceeds down the list. Once
-a tier fills, additional entries share its lowest badge. The full order lives
-on the server in `packages/db/src/rank-pokemon.ts`.
+Apply the database migrations before starting Next.js. Before the first vote,
+each signup draws a provisional Pokémon from a shuffled deck of 249 species.
+Each pair in the first 248 draws includes a stronger and a weaker Pokémon. A saved
+league seed and registration order keep each draw stable across edits, new
+entries and restarts. The deck repeats after 249 entries.
+
+The first vote switches the league to ranked Pokémon, even if that vote is
+later withdrawn. The leader gets Arceus. For two or more entries, the server
+spaces badges across the catalogue down to Pidgey in last place. Beyond 250
+entries, the additional places share Pidgey. Total stars determine rank, with
+earlier portfolio registrations winning ties. Existing installations lack
+historical signup times, so the migration freezes the former name and ID
+tiebreak for existing entries. Existing ratings activate ranked Pokémon immediately.
+If everyone withdrew their votes before the migration, the previous database has
+no record of those votes and the next vote activates the new ranking.
+
+The landing page, voting page and `GET /api/standings` expose shuffled portfolios
+and their Pokémon. Totals, registration order, ranking and draw seed stay on the
+server. The 250-species order in `packages/db/src/rank-pokemon.ts` spans
+generations I–V, with 103 from Kanto, 50 from Johto, 33 from Hoenn, 34 from
+Sinnoh and 30 from Unova.
 All 250 league species have local 512 × 512 lossless Pokémon HOME portraits
 and 320 × 320 animated battle sprites. Pikachu, Gengar and Charizard appear
 on the arena covers. All 250 cries ship with the app.

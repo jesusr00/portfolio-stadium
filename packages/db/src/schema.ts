@@ -116,6 +116,10 @@ export const portfolios = pgTable("portfolios", {
     .primaryKey()
     .references(() => trainers.id, { onDelete: "cascade" }),
   url: text("url").notNull(),
+  registrationOrder: integer("registration_order")
+    .notNull()
+    .unique()
+    .default(sql`public.next_portfolio_registration()`),
   publishedName: text("published_name"),
   preview: customType<{ data: Buffer }>({ dataType: () => "bytea" })("preview"),
 })
@@ -182,6 +186,14 @@ export const competition = pgTable(
   },
   (t) => [check("single_competition", sql`${t.id} = 1`)]
 )
+
+export const pokemonDraw = pgTable("pokemon_draw", {
+  competitionId: integer("competition_id")
+    .primaryKey()
+    .references(() => competition.id),
+  seed: uuid("seed").defaultRandom().notNull(),
+  votingStarted: boolean("voting_started").notNull().default(false),
+})
 
 export const ratings = pgTable(
   "ratings",
