@@ -1,9 +1,21 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-stadium-progress="0">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Visor de Poké Balls</title>
+  <script>
+    // Capture startup failures even when the viewer script itself is missing.
+    window.addEventListener("error", (event) => {
+      if (window.parent === window || document.documentElement.dataset.stadiumReady)
+        return
+      const resource = event.target instanceof Element &&
+        event.target.matches("link[rel=stylesheet], script[src]")
+      if (!resource && !event.filename?.endsWith("/scene.js")) return
+      document.documentElement.dataset.stadiumReady = "error"
+      window.parent.postMessage("stadium:viewer-error", location.origin)
+    }, true)
+  </script>
   <link rel="stylesheet" href="./stadium.css">
   <style>html,body {background:transparent; overflow:hidden} body {position:absolute; inset:0}</style>
   <script defer src="./assets/vendor/three.min.js"></script>

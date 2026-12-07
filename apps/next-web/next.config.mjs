@@ -6,6 +6,14 @@ const nextConfig = {
   outputFileTracingRoot: fileURLToPath(new URL("../../", import.meta.url)),
   transpilePackages: ["@workspace/db", "@workspace/ui"],
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
+  headers() {
+    return [
+      {
+        source: "/estadio/assets/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=3600" }],
+      },
+    ]
+  },
   redirects() {
     return [
       { source: "/acceso", destination: "/sign-in", permanent: true },

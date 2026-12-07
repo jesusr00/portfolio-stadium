@@ -3,21 +3,152 @@
 import Image from "next/image"
 import Script from "next/script"
 import { usePathname } from "next/navigation"
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import { preload } from "react-dom"
+import { StadiumLoader } from "./stadium-loader"
+import { useStadiumMedia } from "./stadium-media"
 import { createTunnelCamera, walkZ } from "./tunnel-camera"
 
 const stepsUrl = "/estadio/assets/music/pasillo-del-estadio.mp3"
 const crowdUrl = "/estadio/assets/music/grada-del-estadio.mp3"
 
+const routeArtwork: Record<string, string[]> = {
+  "/my-portfolio": [
+    "habitats/electric.webp",
+    "animated/pikachu.webp",
+    "pikachu.webp",
+  ],
+  "/vote": ["habitats/fire.webp", "animated/charizard.webp", "charizard.webp"],
+  "/feedback": ["habitats/shadow.webp", "animated/gengar.webp", "gengar.webp"],
+}
+
+function useArtwork(path: string) {
+  const [progress, setProgress] = useState(0)
+  useEffect(() => {
+    let active = true
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches
+    const artwork =
+      path === "/"
+        ? [
+            "icon.svg",
+            ...Object.values(routeArtwork).flatMap(([habitat, , still]) => [
+              habitat,
+              still,
+            ]),
+          ]
+        : routeArtwork[path].filter(
+            (_, index) => index === 0 || index === (reduced ? 2 : 1)
+          )
+    const urls = artwork.map((name) => "/estadio/assets/" + name)
+    if (path === "/") {
+      const portraits =
+        document.querySelectorAll<HTMLImageElement>(".rank-species img")
+      urls.push(
+        ...Array.from(portraits)
+          .slice(0, 4)
+          .map((image) => image.currentSrc || image.src)
+      )
+    }
+    const images = urls.map((url) => {
+      const image = new window.Image()
+      image.src = url
+      return image.decode()
+    })
+    const tasks = [
+      ...images,
+      document.fonts.load("italic 800 1em Stadium"),
+      document.fonts.load("500 1em Barlow"),
+      document.fonts.load("700 1em Barlow"),
+      document.fonts.load("500 1em Plex"),
+    ]
+    let finished = 0
+    const advance = () => {
+      if (active) setProgress(Math.round((100 * ++finished) / tasks.length))
+    }
+    for (const task of tasks) void task.then(advance, advance)
+    return () => {
+      active = false
+    }
+  }, [path])
+  return progress
+}
+
+type EntranceProps = {
+  media: ReturnType<typeof useStadiumMedia>
+  onEnter: () => void
+}
+
+function RouteLoader({
+  path,
+  media,
+  onEnter,
+}: EntranceProps & { path: string }) {
+  const artwork = useArtwork(path)
+  const ready = artwork === 100 && media.ready
+  const progress = ready
+    ? 100
+    : Math.min(99, Math.floor((media.percent * 9 + artwork) / 10))
+  const dialog = useRef<HTMLDialogElement>(null)
+  useLayoutEffect(() => {
+    const el = dialog.current!
+    if (el.open) el.close()
+    el.showModal()
+    return () => el.close()
+  }, [])
+  useEffect(() => {
+    if (ready) onEnter()
+  }, [ready, onEnter])
+  return (
+    <dialog
+      open
+      ref={dialog}
+      className="stadium-entrance"
+      aria-labelledby="stadium-loading-title"
+      onCancel={(event) => event.preventDefault()}
+    >
+      <StadiumLoader
+        progress={progress}
+        status={
+          media.failed
+            ? "La descarga quedó incompleta."
+            : "Preparando los recursos de la liga…"
+        }
+        retry={media.failed}
+      />
+    </dialog>
+  )
+}
+
 export function StadiumEntrance() {
+  const media = useStadiumMedia()
   const pathname = usePathname()
-  // A fresh visit to the home starts in the tunnel. The layout survives internal navigation.
-  const [pending, setPending] = useState(pathname === "/")
-  const showTunnel = pending && pathname === "/"
+  // The layout survives navigation. Only the initial page owns a loading screen.
+  const [firstPath] = useState(pathname)
+  const [pending, setPending] = useState(true)
+  if (pending && pathname !== firstPath) setPending(false)
   return (
     <>
-      {showTunnel && <Tunnel onEnter={() => setPending(false)} />}
+      {pending &&
+        firstPath === pathname &&
+        (firstPath === "/" ? (
+          <Tunnel media={media} onEnter={() => setPending(false)} />
+        ) : (
+          routeArtwork[firstPath] && (
+            <RouteLoader
+              media={media}
+              path={firstPath}
+              onEnter={() => setPending(false)}
+            />
+          )
+        ))}
       <audio id="entrance-ambience" preload="auto" loop />
     </>
   )
@@ -87,7 +218,53 @@ async function preloadClip(
   }
 }
 
-function Tunnel({ onEnter }: { onEnter: () => void }) {
+// The song starts after the walk. Buffer its opening without making Safari's
+// media preload policy hold up an otherwise playable entrance.
+function bufferMusic(track: HTMLAudioElement, signal: AbortSignal) {
+  track.preload = "auto"
+  if (track.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return
+  return new Promise<void>((resolve) => {
+    const listeners = new AbortController()
+    const finish = () => {
+      clearTimeout(timer)
+      listeners.abort()
+      resolve()
+    }
+    const timer = window.setTimeout(finish, 3000)
+    for (const event of ["canplay", "error"])
+      track.addEventListener(event, finish, { signal: listeners.signal })
+    signal.addEventListener("abort", finish, { signal: listeners.signal })
+    track.load()
+  })
+}
+
+function stadiumViewer() {
+  return document.querySelector<HTMLIFrameElement>(".stadium-viewer")
+}
+
+function subscribeToViewer(notify: () => void) {
+  function check(event: MessageEvent) {
+    if (
+      event.origin === location.origin &&
+      event.source === stadiumViewer()?.contentWindow &&
+      (event.data === "stadium:viewer-ready" ||
+        event.data === "stadium:viewer-error" ||
+        event.data?.type === "stadium:viewer-progress")
+    )
+      notify()
+  }
+  window.addEventListener("message", check)
+  return () => window.removeEventListener("message", check)
+}
+
+function viewerProgress() {
+  const state = stadiumViewer()?.contentDocument?.documentElement.dataset
+  if (state?.stadiumReady === "true") return 100
+  if (state?.stadiumReady === "error") return -1
+  return Math.min(99, Number(state?.stadiumProgress) || 0)
+}
+
+function Tunnel({ media, onEnter }: EntranceProps) {
   preload("/estadio/assets/vendor/three.min.js", { as: "script" })
   const dialog = useRef<HTMLDialogElement>(null)
   const [engineReady, setEngineReady] = useState(false)
@@ -105,15 +282,58 @@ function Tunnel({ onEnter }: { onEnter: () => void }) {
     "loading"
   )
   const [usingFallback, setUsingFallback] = useState(false)
-  const ready = reduced || (audioReady && visualReady)
-  const skipOnly = !ready && loadStatus === "failed"
+  const artworkReady = useArtwork("/") === 100
+  const viewer = useSyncExternalStore(
+    subscribeToViewer,
+    viewerProgress,
+    () => 0
+  )
+  const [posterReady, setPosterReady] = useState(false)
+  const sceneReady = visualReady || (usingFallback && reduced && posterReady)
+  const milestones = [
+    [engineReady || usingFallback, "Encendiendo las luces…"],
+    [!!models || usingFallback, "Preparando las gradas…"],
+    [sceneReady, "Abriendo el túnel…"],
+    [audioReady, "Preparando el sonido…"],
+    [artworkReady, "Preparando la portada…"],
+    [viewer === 100, "Preparando los encuentros Pokémon…"],
+    [media.ready, "Preparando los recursos de la liga…"],
+  ] as const
+  const ready = milestones.every(([done]) => done)
+  const progress = ready
+    ? 100
+    : Math.min(
+        99,
+        Math.floor(
+          media.percent * 0.85 +
+            Math.max(0, viewer) * 0.1 +
+            milestones.slice(0, 5).filter(([done]) => done).length
+        )
+      )
+  const failed = media.failed || viewer < 0
+  const canSkipWalk = media.ready && viewer === 100 && loadStatus !== "loading"
+  const status = failed
+    ? "La descarga quedó incompleta."
+    : loadStatus === "failed"
+      ? "La entrada no se pudo preparar."
+      : (milestones.find(([done]) => !done)?.[1] ?? "Estadio preparado")
 
   useEffect(() => {
-    if ((ready || skipOnly) && document.activeElement === dialog.current)
-      dialog.current
-        ?.querySelector<HTMLButtonElement>(".entry-cta")
-        ?.focus({ preventScroll: true })
-  }, [ready, skipOnly])
+    if (!ready) return
+    const element = dialog.current!
+    const invitation = element.querySelector<HTMLElement>(".entry-invitation")!
+    let active = true
+    // Focus the button once its fade finishes. Reduced motion has no animation.
+    void Promise.allSettled(
+      invitation.getAnimations().map((a) => a.finished)
+    ).then(() => {
+      if (active && !entering.current && document.activeElement === element)
+        invitation.querySelector("button")?.focus({ preventScroll: true })
+    })
+    return () => {
+      active = false
+    }
+  }, [ready])
 
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -138,11 +358,13 @@ function Tunnel({ onEnter }: { onEnter: () => void }) {
     } catch {
       // Music defaults to enabled when preferences are unavailable.
     }
+    const music = document.querySelector<HTMLAudioElement>("#stadium-music")
     const clips = muted
       ? []
       : [
           preloadClip(steps, stepsUrl, controller.signal),
           preloadClip(crowd, crowdUrl, controller.signal),
+          music && bufferMusic(music, controller.signal),
         ]
     Promise.all(clips)
       .then(() => {
@@ -393,6 +615,8 @@ function Tunnel({ onEnter }: { onEnter: () => void }) {
           beam
         )
       if (canvas.current?.hidden) {
+        light.style.removeProperty("--glare-x")
+        light.style.removeProperty("--glare-y")
         element.style.setProperty(
           "--poster-advance",
           String(walkZ(0) / cameraZ)
@@ -407,7 +631,27 @@ function Tunnel({ onEnter }: { onEnter: () => void }) {
           1,
           (elapsed - glareStartsAt) / (fullWhiteAt - glareStartsAt)
         )
-        light.style.opacity = String(rise * rise * (3 - 2 * rise))
+        if (camera.current && !canvas.current?.hidden) {
+          const lens = camera.current.projectedLamp
+          light.style.setProperty(
+            "--glare-x",
+            (50 * (1 + lens.x)).toFixed(2) + "%"
+          )
+          light.style.setProperty(
+            "--glare-y",
+            (50 * (1 - lens.y)).toFixed(2) + "%"
+          )
+        }
+        // The aperture blooms first. Its scattering halo finally fills even the farthest corner.
+        light.style.setProperty(
+          "--glare-core",
+          (100 * rise ** 3.5).toFixed(2) + "%"
+        )
+        light.style.setProperty(
+          "--glare-spread",
+          (12 + 100 * rise ** 1.35).toFixed(2) + "%"
+        )
+        light.style.opacity = String(rise * (2 - rise))
         if (rise === 1) {
           fullyExposedAt ??= now
           if (now - fullyExposedAt >= whiteHold) {
@@ -427,10 +671,11 @@ function Tunnel({ onEnter }: { onEnter: () => void }) {
       className="stadium-entrance"
       id="stadium-entrance"
       ref={dialog}
-      aria-labelledby="entry-title"
+      aria-labelledby={ready ? "entry-title" : "stadium-loading-title"}
+      data-loading={!ready || undefined}
       onCancel={(event) => {
         event.preventDefault()
-        skip()
+        if (ready || canSkipWalk) skip()
       }}
     >
       <div className="entry-view" aria-hidden="true">
@@ -443,6 +688,10 @@ function Tunnel({ onEnter }: { onEnter: () => void }) {
             <img
               src="/estadio/assets/coliseo-3d.webp"
               alt=""
+              onLoad={() => setPosterReady(true)}
+              ref={(image) => {
+                if (image?.complete && image.naturalWidth) setPosterReady(true)
+              }}
               fetchPriority="high"
               width="2560"
               height="1397"
@@ -478,15 +727,10 @@ function Tunnel({ onEnter }: { onEnter: () => void }) {
         <button
           className="primary entry-cta"
           type="button"
-          onClick={skipOnly ? skip : enter}
-          disabled={!ready && !skipOnly}
-          aria-busy={!ready && !skipOnly}
+          onClick={enter}
+          disabled={!ready}
         >
-          {skipOnly
-            ? "Ir a la portada"
-            : ready
-              ? "Entrar al coliseo"
-              : "Preparando el estadio…"}
+          Entrar al coliseo
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -497,12 +741,14 @@ function Tunnel({ onEnter }: { onEnter: () => void }) {
             <path d="M3 12h17m-6-6 6 6-6 6" />
           </svg>
         </button>
-        {!ready && loadStatus === "slow" && (
-          <button className="secondary" type="button" onClick={skip}>
-            Ir a la portada
-          </button>
-        )}
       </div>
+      <StadiumLoader
+        progress={progress}
+        status={status}
+        retry={failed}
+        onSkip={!ready && canSkipWalk ? skip : undefined}
+        finished={ready}
+      />
       <div className="entry-header">
         <span className="brand entry-brand">
           <Image

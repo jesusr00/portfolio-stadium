@@ -197,15 +197,29 @@ export function buildCrowd(
     fans.frustumCulled = false
     scene.add(fans)
   })
-  const flagColors = [0x215db1, 0xba3f54, 0x2b90b6, 0xe0b540]
+  const emblemCanvas = document.createElement("canvas")
+  emblemCanvas.width = 256
+  emblemCanvas.height = 256
+  const ink = emblemCanvas.getContext("2d")!
+  ink.translate(0, 12)
+  ink.scale(8, 8)
+  ink.fillStyle = "white"
+  // The three pieces of Avangenio's isotipo, from the stadium brand asset.
+  ink.fill(
+    new Path2D(
+      "M0.348164 24.7244L7.44243 22.7512L18.7597 4.59701e-07H15.5535C14.8561 -0.000342866 14.1719 0.191629 13.5751 0.555094C12.9784 0.91856 12.4918 1.43965 12.1682 2.06184L0.348164 24.7244Z M24.5969 22.7504L31.655 24.728L19.0709 0.596629L16.3081 6.14825L24.5969 22.7504Z M16 20.9106L0 25.3905L5.59345 28.6466C5.91229 28.8319 6.26635 28.9476 6.63253 28.9859C6.99871 29.0242 7.3688 28.9844 7.71867 28.869L15.9994 26.1399L24.2807 28.869C24.6306 28.9844 25.0007 29.0242 25.3668 28.9859C25.733 28.9476 26.0871 28.8319 26.4059 28.6466L32 25.3905L16 20.9106Z"
+    )
+  )
+  const emblem = new T.CanvasTexture(emblemCanvas)
+  const flagColors = [0x1754a0, 0x123674, 0x20668c]
   const pole = new T.CylinderGeometry(0.022, 0.027, 2.65, 7)
   const poleMat = new T.MeshStandardMaterial({
     color: 0x9caec8,
     metalness: 0.38,
     roughness: 0.5,
   })
-  const cloth = new T.PlaneGeometry(1.72, 0.92, 18, 7)
-  cloth.translate(0.86, -0.46, 0)
+  const cloth = new T.PlaneGeometry(1.88, 1.02, 18, 7)
+  cloth.translate(0.94, -0.51, 0)
   flags.forEach((seat, i) => {
     const support = new T.Group()
     support.position.set(seat.x + 0.18, seat.y + 0.79, seat.z + 0.015)
@@ -218,18 +232,19 @@ export function buildCrowd(
       uniforms: {
         time: clock,
         phase: { value: i * 2.11 },
+        emblem: { value: emblem },
         dye: { value: new T.Color(flagColors[i % flagColors.length]) },
       },
       vertexShader: `uniform float time,phase; varying vec2 fabric; varying float fold;
       void main(){vec3 p=position;fabric=uv;fold=sin(uv.x*8.-time*5.+phase);
         p.z+=uv.x*(.35*fold+.14*sin(uv.x*13.-time*3.+phase));
         p.y+=uv.x*(.13*fold-.12+.13*sin(time*2.+phase));gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-      fragmentShader: `uniform vec3 dye; varying vec2 fabric; varying float fold;
-      void main(){float stripe=1.-smoothstep(.065,.08,abs(fabric.y-.52+.12*sin(fabric.x*3.14)));
-        vec2 badge=(fabric-vec2(.39,.55))*vec2(1.85,1.);
-        float r=length(badge);
-        float insignia=(1.-smoothstep(.016,.027,abs(r-.20)))+1.-smoothstep(.012,.021,abs(r-.052));
-        vec3 c=mix(dye,vec3(.85,.94,1.),clamp(stripe*.42+insignia,0.,1.))*(.87+.16*fold);
+      fragmentShader: `uniform sampler2D emblem; uniform vec3 dye; varying vec2 fabric; varying float fold;
+      void main(){
+        vec2 uv=(fabric-vec2(.5))*vec2(1.88/1.02,1.)/.84+.5;
+        float mark=texture2D(emblem,clamp(uv,0.,1.)).a
+          *step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);
+        vec3 c=mix(dye,vec3(.94,.97,1.),mark)*(.90+.15*fold);
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
       }`,
@@ -245,5 +260,5 @@ export function buildCrowd(
     for (const support of supports)
       support.rotation.z = 0.14 * Math.sin(time * 2 + support.userData.phase)
   }
-  return update
+  return { update, dispose: () => emblem.dispose() }
 }

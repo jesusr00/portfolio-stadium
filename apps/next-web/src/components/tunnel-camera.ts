@@ -114,7 +114,8 @@ export function createTunnelCamera(
   )
   scene.add(sky)
   const lights = buildStadium(T, scene)
-  const animateCrowd = buildCrowd(T, scene, models, lights.uniforms)
+  const projectedLamp = new T.Vector3()
+  const crowd = buildCrowd(T, scene, models, lights.uniforms)
   const began = performance.now()
   let width = 0,
     height = 0,
@@ -151,14 +152,16 @@ export function createTunnelCamera(
     const seconds = motion.matches
       ? 0.55
       : Math.max(0, now - began) * 0.001 + 0.55
-    lights.update(seconds, beamStrength)
-    animateCrowd(seconds)
+    lights.update(seconds, beamStrength, camera.position)
+    crowd.update(seconds)
     renderer.render(scene, camera)
+    projectedLamp.copy(lights.origin).project(camera)
     return true
   }
   draw(began)
   return {
     draw,
+    projectedLamp,
     release() {
       const geometries = new Set<import("three").BufferGeometry>()
       const materials = new Set<Material>()
@@ -180,6 +183,7 @@ export function createTunnelCamera(
       }
       for (const texture of textures) texture.dispose()
       for (const geo of geometries) geo.dispose()
+      crowd.dispose()
       reflection.dispose()
       renderer.dispose()
       renderer.forceContextLoss()

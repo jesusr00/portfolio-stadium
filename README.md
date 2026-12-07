@@ -190,17 +190,25 @@ Pokémon and qualifies for stronger species at 1, 6, 15, and 30 stars. The serve
 uses names and participant IDs to break ties for species assignment. The landing page, voting page and
 `GET /api/standings` expose shuffled portfolios and their Pokémon. Score totals
 and positions stay on the server. Live updates preserve each visit's initial draw.
-Each tier favors stadium species and draws additional species from the first
-six generations. A tier can repeat species when its roster is exhausted. If the
-field exceeds 721 entrants, additional participants retain their scores.
-The 54 stadium animations, portraits and cries are served locally. The two
-additional battle animations use PokéAPI's Legends: Z-A Mega Rayquaza and
-Let's Go Rattata sprites, with cries from PokéAPI's latest collection.
-Reserve species use the Pokémon Showdown battle sprite, portrait and cry
-collections. The rank order and species names live in
-`packages/db/src/rank-pokemon.ts`.
+The fixed 250-species order spans generations I–V, from Pidgey to Arceus, with
+103 from Kanto, 50 from Johto, 33 from Hoenn, 34 from Sinnoh and 30 from Unova.
+The five star tiers cover positions 1–25, 26–100, 101–185, 186–208 and 209–250.
+The zero-star group fills its common badges starting at Pidgey. Each earned
+tier awards its strongest species first and proceeds down the list. Once
+a tier fills, additional entries share its lowest badge. The full order lives
+on the server in `packages/db/src/rank-pokemon.ts`.
+All 250 league species have local 512 × 512 lossless Pokémon HOME portraits
+and 320 × 320 animated battle sprites. Pikachu, Gengar and Charizard appear
+on the arena covers. All 250 cries ship with the app.
 Hover or activate a species to hear its cry. Browsers that block hover audio
 until the first interaction allow activation through the same button.
+
+The Pikachu loading screen prepares the stadium media before enabling entry.
+On HTTPS or localhost, the service worker stores each bundled file by its content
+hash. Subsequent visits reuse matching files, including all 50 encounters and
+the 250 league badges. The progress bar also waits for the tunnel and the three
+Poké Ball materials to render. Browsers without a service worker use HTTP
+caching. A failed download offers a retry.
 
 Published portfolios can include a JPG, PNG, or WebP screenshot up to 5 MiB.
 The server resizes the image and stores it in PostgreSQL. The standings and voting

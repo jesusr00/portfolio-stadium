@@ -4,6 +4,8 @@ import { seatPosition } from "./stadium-crowd"
 import {
   buildSearchlights,
   fixtureAngles,
+  followSpot,
+  followSpotReflection,
   lightOnSurface,
 } from "./stadium-lighting"
 
@@ -300,9 +302,10 @@ export function buildStadium(T: Engine, scene: Scene) {
   // Ground-space shading keeps the aggregate, tile joints and reflected light in focus at every distance.
   const ground = new T.ShaderMaterial({
     extensions: { derivatives: true },
-    uniforms: {},
+    uniforms: lights.reflectionUniforms,
     vertexShader: `varying vec3 world; void main(){vec4 p=modelMatrix*vec4(position,1.);world=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
     fragmentShader: `varying vec3 world;
+    ${followSpotReflection}
     float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float noise(vec2 p){vec2 f=fract(p); f=f*f*(3.-2.*f);vec2 i=floor(p);
       return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
@@ -324,6 +327,7 @@ export function buildStadium(T: Engine, scene: Scene) {
       base+=vec3(.20,.41,.69)*rim*wear;
       float ribbon=exp(-abs(abs(p.x)-2.68)*20.)*(.25+.75*glint);
       base+=vec3(.29,.63,.96)*ribbon*wear;
+      base+=vec3(.29,.63,.96)*reflectedSpot(world)*wear*mix(.4,1.,joint);
       gl_FragColor=vec4(base,1.);
       #include <colorspace_fragment>
     }`,
@@ -431,6 +435,26 @@ export function buildStadium(T: Engine, scene: Scene) {
       )
     }
   }
+  // A field-side tripod and yoke carry the followspot above the advertising rail.
+  const { x, y, z } = followSpot
+  for (let leg = 0; leg < 3; leg++) {
+    const angle = (leg * Math.PI * 2) / 3
+    bar(
+      [x, 1.58, z],
+      [x + 0.97 * Math.cos(angle), 0, z + 0.97 * Math.sin(angle)],
+      0.055,
+      0x526e95
+    )
+  }
+  bar([x, 0.17, z], [x, y - 0.53, z], 0.074, 0x526e95)
+  bar([x - 0.47, y - 0.53, z], [x + 0.47, y - 0.53, z], 0.045, 0x344452)
+  for (const side of [-1, 1])
+    bar(
+      [x + side * 0.47, y - 0.53, z],
+      [x + side * 0.47, y, z],
+      0.045,
+      0x344452
+    )
   for (const angle of fixtureAngles) {
     const p = seatPosition(angle, 8)
     const board = new T.Group()
@@ -453,7 +477,7 @@ export function buildStadium(T: Engine, scene: Scene) {
         blending: T.AdditiveBlending,
         vertexShader: `varying vec2 lens;void main(){lens=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
         fragmentShader: `varying vec2 lens;void main(){vec2 d=(lens-.5)*2.;float g=exp(-pow(abs(d.x),6.)*5.-d.y*d.y*4.);
-      gl_FragColor=vec4(.54,.77,1.,g*.58);}`,
+      gl_FragColor=vec4(.54,.77,1.,g*.78);}`,
       })
     )
     glare.position.z = 0.32

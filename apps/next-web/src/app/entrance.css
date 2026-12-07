@@ -1,3 +1,5 @@
+@import "./pikachu-run.css";
+
 html:has(.stadium-entrance[open]) {
   overflow: hidden;
 }
@@ -152,7 +154,26 @@ dialog.stadium-entrance[data-revealing] {
   }
 }
 .entry-light {
-  background: white;
+  --entry-daylight: white;
+  --glare-core: 0%;
+  --glare-spread: 0%;
+  /* In both posters the lens is centred. Follow it through the fallback's zoom and bob. */
+  --glare-y: calc(
+    var(--entry-horizon) +
+      (50% - var(--entry-horizon) + var(--poster-bob, 0%)) *
+      var(--poster-advance, 1)
+  );
+  background: radial-gradient(
+    circle farthest-corner at var(--glare-x, 50%) var(--glare-y),
+    var(--entry-daylight) var(--glare-core),
+    color-mix(in srgb, var(--entry-daylight) 90%, transparent)
+      calc(var(--glare-core) + 0.14 * var(--glare-spread)),
+    color-mix(in srgb, var(--entry-daylight) 45%, transparent)
+      calc(var(--glare-core) + 0.42 * var(--glare-spread)),
+    color-mix(in srgb, var(--entry-daylight) 13%, transparent)
+      calc(var(--glare-core) + 0.71 * var(--glare-spread)),
+    transparent calc(var(--glare-core) + var(--glare-spread))
+  );
   opacity: 0;
 }
 body:has(.stadium-entrance[data-entering]:not([data-revealing]))
@@ -163,14 +184,16 @@ body:has(.stadium-entrance[data-entering]:not([data-revealing]))
   background: transparent;
 }
 .stadium-entrance[data-revealing="daylight"] .entry-view {
-  visibility: hidden;
+  display: none;
 }
-@keyframes entry-page-in {
+@keyframes entry-invitation-in {
   from {
     opacity: 0;
+    visibility: hidden;
   }
   to {
     opacity: 1;
+    visibility: visible;
   }
 }
 .stadium-entrance[data-entering]
@@ -184,8 +207,9 @@ body:has(.stadium-entrance[data-entering]:not([data-revealing]))
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .stadium-entrance[open]:not([data-entering]) .entry-invitation {
-    animation: entry-page-in 420ms ease-out both;
+  .stadium-entrance[open]:not([data-loading], [data-entering])
+    .entry-invitation {
+    animation: entry-invitation-in 560ms ease-in-out 620ms both;
   }
 }
 @media (max-aspect-ratio: 4/5) {
@@ -219,5 +243,194 @@ body:has(.stadium-entrance[data-entering]:not([data-revealing]))
   }
   html:has(.stadium-entrance[open]) {
     overflow: auto;
+  }
+}
+
+/* The lane is viewport-wide; the runner's travel distance follows its real width. */
+.stadium-loader {
+  --loader-lane: clamp(1.8rem, 5svh, 3.25rem);
+  --loader-runner: clamp(5.75rem, 10.5vw, 10.25rem);
+  --loader-inset: var(--gutter);
+  --loader-track: #233855;
+  --loader-blue: #112641;
+  --tunnel-fade: 1000ms;
+  --tunnel-delay: 140ms;
+  --loader-exit: calc(var(--tunnel-delay) + var(--tunnel-fade));
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  overflow: hidden;
+  color: var(--text);
+  background:
+    radial-gradient(ellipse at 55% 68%, var(--loader-blue), transparent 64%),
+    var(--bg);
+  opacity: 1;
+  visibility: visible;
+}
+.stadium-loader[data-finished] {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--tunnel-fade) ease-in-out var(--tunnel-delay),
+    visibility 0s var(--loader-exit);
+}
+.stadium-loader[data-finished] .loader-board {
+  opacity: 0;
+  transition: opacity 440ms ease-in;
+}
+/* Keep Pikachu running through the dissolve, then retire the animation. */
+@supports (transition-behavior: allow-discrete) {
+  .stadium-loader[data-finished] {
+    display: none;
+    transition:
+      opacity var(--tunnel-fade) ease-in-out var(--tunnel-delay),
+      display var(--loader-exit) allow-discrete;
+    visibility: visible;
+  }
+}
+.loader-board {
+  width: 100%;
+  min-width: 0;
+}
+.loader-heading,
+.loader-status {
+  margin-inline: var(--loader-inset);
+}
+.loader-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--gutter);
+}
+.loader-heading h2 {
+  margin: 0;
+  font: italic 800 clamp(2.35rem, 6.2vw, 6.5rem)/0.92 var(--display);
+  text-transform: uppercase;
+  letter-spacing: -0.035em;
+}
+.loader-percent {
+  color: var(--yellow);
+  font: 500 clamp(1.1rem, 2.3vw, 2rem)/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.loader-percent small {
+  font-size: 0.65em;
+}
+.loader-course {
+  margin-block-start: clamp(1rem, 5svh, 3.75rem);
+  position: relative;
+  height: calc(var(--loader-runner) * 5 / 7 + var(--loader-lane));
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(
+        90deg,
+        var(--loader-track) 0 1px,
+        transparent 1px 4rem
+      )
+      0 100% / 100% 0.5rem no-repeat,
+    linear-gradient(
+      transparent calc(100% - var(--loader-lane)),
+      var(--loader-track) calc(100% - var(--loader-lane)),
+      transparent calc(100% - var(--loader-lane) + 2px)
+    );
+}
+.loader-finish {
+  position: absolute;
+  right: var(--loader-inset);
+  bottom: 0;
+  height: var(--loader-lane);
+  width: 1rem;
+  transform: skewX(-20deg);
+  background: repeating-conic-gradient(var(--soft) 0 25%, transparent 0 50%) 0
+    0 / 0.5rem 0.5rem;
+  opacity: 0.55;
+}
+.loader-runner {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--loader-lane) - 0.3rem);
+  width: var(--loader-runner);
+  aspect-ratio: 7/5;
+  animation: stadium-sprint 4s linear -0.65s infinite;
+}
+.loader-runner i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-position: left center;
+  background-size: 1400% 100%;
+  background-repeat: no-repeat;
+  animation: stadium-stride 417ms steps(14, jump-none) infinite;
+}
+@keyframes stadium-sprint {
+  from {
+    transform: translateX(calc(-1 * var(--loader-runner)));
+  }
+  to {
+    transform: translateX(100vw);
+  }
+}
+@keyframes stadium-stride {
+  from {
+    background-position-x: 0%;
+  }
+  to {
+    background-position-x: 100%;
+  }
+}
+.loader-meter {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 3px;
+  border: none;
+  border-radius: 0;
+  background: var(--loader-track);
+  color: var(--yellow);
+}
+.loader-meter::-webkit-progress-bar {
+  background: var(--loader-track);
+}
+.loader-meter::-webkit-progress-value {
+  background: var(--yellow);
+  transition: width 160ms ease-out;
+}
+.loader-meter::-moz-progress-bar {
+  background: var(--yellow);
+}
+.loader-status {
+  margin-top: 1rem;
+  color: var(--soft);
+  font: 500 clamp(0.72rem, 1vw, 0.9rem)/1.5 var(--mono);
+}
+.loader-skip {
+  margin: 1rem var(--loader-inset) 0;
+}
+.stadium-entrance[data-loading] .entry-invitation {
+  visibility: hidden;
+}
+@media (max-width: 600px) {
+  .loader-heading h2 {
+    max-width: 10ch;
+  }
+  .loader-runner {
+    animation-duration: 2.7s;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader-runner {
+    animation: none;
+    transform: translateX(var(--loader-inset));
+  }
+  .loader-runner i {
+    animation: none;
+    background-position-x: 46.15%;
+  }
+  .stadium-loader,
+  .stadium-loader[data-finished],
+  .stadium-loader[data-finished] .loader-board,
+  .loader-meter::-webkit-progress-value {
+    transition: none;
   }
 }

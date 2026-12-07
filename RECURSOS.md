@@ -47,7 +47,7 @@ Las demás especies usan las siguientes animaciones.
 - Suicune (#245), Flygon (#330), Giratina (#487). [Colección scarlet-violet](https://github.com/PokeAPI/sprites/tree/master/sprites/pokemon/versions/generation-ix/scarlet-violet).
 - Groudon (#383). [Colección legends-za](https://github.com/PokeAPI/sprites/tree/master/sprites/pokemon/versions/generation-ix/legends-za).
 
-La apertura reproduce el grito de combate de la especie sorteada. Los 50 sonidos vienen de la colección `latest` de [PokéAPI Cries](https://github.com/PokeAPI/cries/tree/main/cries/pokemon/latest), con los mismos números de la Pokédex indicados arriba. Se guardaron en MP3 para reproducirlos también en el HTML portátil.
+La apertura reproduce el grito de combate de la especie sorteada. Los 50 sonidos vienen de la colección `latest` de [PokéAPI Cries](https://github.com/PokeAPI/cries/tree/b3a9044bb839b5e3152aaa536c7b463a0fcf0140/cries/pokemon/latest), con los mismos números de la Pokédex indicados arriba. Se guardaron en MP3 para reproducirlos también en el HTML portátil.
 
 Las cabeceras de Pikachu (#25), Charizard (#6) y Gengar (#94) usan los WebP animados de 512 px de [Pokémon Champions](https://github.com/PokeAPI/sprites/tree/master/sprites/pokemon/versions/generation-ix/champions) y los GIF de [Let’s Go](https://github.com/PokeAPI/sprites/tree/master/sprites/pokemon/versions/generation-vii/lets-go-pikachu-lets-go-eevee) para los navegadores que necesitan ese formato. La opción de movimiento reducido muestra el retrato de Pokémon HOME.
 
@@ -59,4 +59,14 @@ Se usaron como referencia el estadio anterior y una captura de la Poké Ball int
 
 El emblema de Portfolio Stadium adapta las tres piezas del [símbolo de Avangenio](https://www.avangenio.com/_next/static/media/logo.0y1shz4922ar_.svg) a una insignia circular roja y blanca.
 
+Las banderas de la grada llevan las tres piezas del símbolo de Avangenio en blanco sobre tela azul. La pantalla de carga incluye en su CSS los 14 fotogramas de la carrera en una imagen WebP de 17,5 kB. Se renderizaron a partir del ciclo de carrera del [modelo de Pikachu de la colección de 06wj](https://06wj.github.io/pokemon/models/025/model.glb).
+
 La música de fondo en bucle es [Boss Battle Theme, de Cleyton Kauffman](https://opengameart.org/content/boss-battle-theme), publicada bajo CC0.
+
+## Retratos y animaciones del marcador
+
+Las 250 especies tienen un retrato de Pokémon HOME de 512 × 512 píxeles, convertido a WebP sin pérdida. El marcador y el catálogo del escritorio comparten estas imágenes. [Retratos de Pokémon HOME en PokéAPI](https://github.com/PokeAPI/sprites/tree/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/pokemon/other/home)
+
+Los sprites animados del marcador conservan el ciclo de reposo en un lienzo transparente de 320 × 320 píxeles. El catálogo del escritorio guarda las animaciones originales y los créditos por especie. [Sprites de PokéAPI](https://github.com/PokeAPI/sprites/tree/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/pokemon/versions)
+
+Los 250 gritos del marcador se sirven como MP3 locales. Se reutilizan los 121 sonidos que ya estaban en el proyecto y los otros 129 conservan el audio de Pokémon Showdown que usaba el marcador. [Gritos de PokéAPI](https://github.com/PokeAPI/cries/tree/b3a9044bb839b5e3152aaa536c7b463a0fcf0140/cries/pokemon/latest) · [Gritos de Pokémon Showdown](https://play.pokemonshowdown.com/audio/cries/)

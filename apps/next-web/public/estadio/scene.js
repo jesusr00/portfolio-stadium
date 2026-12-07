@@ -246,18 +246,135 @@
     lastEncounter = remaining.pop()
     return lastEncounter
   }
-  function prepareEncounter() {
-    const [name, path, cryPath] = reviewSelect
-      ? encounters[reviewIndex]
-      : drawEncounter()
-    const image = new Image()
-    image.src = new URL(path, assetBase).href
-    const cry = fetch(new URL(cryPath, assetBase))
-      .then((response) => (response.ok ? response.arrayBuffer() : null))
+  const embeddedViewer =
+    window.parent !== window &&
+    Boolean(document.currentScript.src) &&
+    /^https?:$/.test(location.protocol)
+  const mediaCacheReady = new Promise((resolve) => {
+    if (!embeddedViewer || !window.frameElement?.matches(".stadium-viewer")) {
+      resolve()
+      return
+    }
+    if (
+      window.parent.document.documentElement.dataset.stadiumMediaCache ===
+      "ready"
+    ) {
+      resolve()
+    } else {
+      window.parent.addEventListener("stadium:media-cache-ready", resolve, {
+        once: true,
+      })
+    }
+  })
+  // Keep compressed GIFs as blob URLs. Only the upcoming and visible Pokémon need images.
+  const encounterFiles = new Map()
+  function encounterFile(path, sprite) {
+    const url = new URL(path, assetBase)
+    if (!embeddedViewer && sprite) return Promise.resolve(url.href)
+    if (encounterFiles.has(path)) return encounterFiles.get(path)
+    const file = mediaCacheReady.then(async () => {
+      const response = await fetch(url, { cache: "force-cache" })
+      if (!response.ok) throw new Error("Could not load " + url.pathname)
+      const blob = await response.blob()
+      const header = new Uint8Array(await blob.slice(0, 6).arrayBuffer())
+      const signature = String.fromCharCode(...header)
+      const valid = sprite
+        ? signature === "GIF89a" || signature === "GIF87a"
+        : signature.startsWith("ID3") ||
+          (header[0] === 0xff && (header[1] & 0xe0) === 0xe0)
+      if (!valid) throw new Error("Invalid encounter media: " + url.pathname)
+      return sprite ? URL.createObjectURL(blob) : blob.arrayBuffer()
+    })
+    if (embeddedViewer) {
+      encounterFiles.set(path, file)
+      file.catch(() => encounterFiles.delete(path))
+    }
+    return file
+  }
+  function prepareEncounter(
+    entry = reviewSelect ? encounters[reviewIndex] : drawEncounter()
+  ) {
+    const [name, path, cryPath] = entry
+    const image = encounterFile(path, true)
+      .then(async (src) => {
+        const image = new Image()
+        image.src = src
+        await image.decode()
+        return image
+      })
       .catch(() => null)
+    const cry = encounterFile(cryPath, false).catch(() => null)
     return { name, image, cry }
   }
-  let nextEncounter = prepareEncounter()
+  const firstEncounter = reviewSelect
+    ? encounters[reviewIndex]
+    : drawEncounter()
+  let nextEncounter = prepareEncounter(firstEncounter)
+
+  function reportViewerError() {
+    if (
+      !embeddedViewer ||
+      document.documentElement.dataset.stadiumReady === "error"
+    )
+      return
+    document.documentElement.dataset.stadiumReady = "error"
+    window.parent.postMessage("stadium:viewer-error", location.origin)
+  }
+  async function announceReady() {
+    if (!embeddedViewer) return
+    const state = document.documentElement.dataset
+    // Count each encounter and each decoded stage asset, plus the first sprite and the ball.
+    const total = encounters.length + buttons.length + 3
+    let completed = 0
+    function advance() {
+      if (state.stadiumReady === "error") return
+      const progress = ++completed / total
+      state.stadiumProgress = String(Math.floor(progress * 100))
+      window.parent.postMessage(
+        { type: "stadium:viewer-progress", progress },
+        location.origin
+      )
+    }
+    const queue = [
+      firstEncounter,
+      ...encounters.filter((entry) => entry !== firstEncounter),
+    ]
+    async function preloadEncounters() {
+      while (queue.length) {
+        const [, sprite, cry] = queue.shift()
+        try {
+          await Promise.all([
+            encounterFile(sprite, true),
+            encounterFile(cry, false),
+          ])
+          advance()
+        } catch {
+          reportViewerError()
+        }
+      }
+    }
+    try {
+      advance() // The render path or its CSS fallback has been initialized.
+      const arena = new Image()
+      arena.src = new URL("./assets/arena.webp", assetBase).href
+      await Promise.all([
+        arena.decode().then(advance),
+        ...buttons.map((button) =>
+          button.querySelector("img").decode().then(advance)
+        ),
+        nextEncounter.image.then((image) => {
+          if (!image) throw new Error("Could not decode the first encounter")
+          advance()
+        }),
+        ...Array.from({ length: 3 }, preloadEncounters),
+      ])
+      if (state.stadiumReady === "error") return
+      state.stadiumReady = "true"
+      window.parent.postMessage("stadium:viewer-ready", location.origin)
+    } catch {
+      reportViewerError()
+    }
+  }
   let activeRelease = null
   let audioContext
   let cryOutput
@@ -360,19 +477,17 @@
     clearTimeout(finishTimer)
     const release = {}
     activeRelease = release
-    const { name, image, cry } = nextEncounter
+    const { name, image: sprite, cry } = nextEncounter
     const decoded = decodeCry(cry)
-    try {
-      await Promise.all([image.decode(), switchFinished])
-    } catch {
-      if (activeRelease !== release) return
+    const [image] = await Promise.all([sprite, switchFinished])
+    if (activeRelease !== release) return
+    if (!image) {
       finishSummon()
       status.textContent = "Vuelve a tocar el botón para otro encuentro."
       finishTimer = setTimeout(finishSummon, summonDuration)
       nextEncounter = prepareEncounter()
       return
     }
-    if (activeRelease !== release) return
     // Draw the sprite's first frame so the portable demo can use the same asset offline.
     still.width = image.naturalWidth
     still.height = image.naturalHeight
@@ -500,6 +615,8 @@
   applyRequestedModel()
   if (!window.THREE) {
     showFallback()
+    reportViewerError()
+    announceReady()
     return
   }
   const T = window.THREE
@@ -513,6 +630,7 @@
     })
   } catch {
     showFallback()
+    announceReady()
     return
   }
   renderer.setClearColor(0x000000, 0)
@@ -832,9 +950,13 @@
     draw()
     if (summonTime !== null && !frame && !reducedMotion.matches) refresh()
   }
+  // The variants share the shell geometry. Draw all markings while still visible so
+  // the Ultra and Master materials, vertex buffers and badge texture reach the GPU.
+  if (embeddedViewer) renderer.render(scene, camera)
   changeShell()
   resize()
   field.classList.add("rendered")
+  announceReady()
   const observer = new ResizeObserver(resize)
   observer.observe(field)
   new IntersectionObserver(([entry]) => {
