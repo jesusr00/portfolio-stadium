@@ -1,5 +1,6 @@
 import { standings, isOrganizer, myRatings } from "@workspace/db/league"
 import { LeagueStandings } from "@/components/standings"
+import { StadiumSpeciesCount } from "@/components/stadium-portfolios"
 import Script from "next/script"
 import Image from "next/image"
 import Link from "next/link"
@@ -55,7 +56,7 @@ const questions = [
   ],
   [
     "¿Qué Pokémon pueden salir en el estadio?",
-    "Hay 50 especies de las generaciones I a VI. Cada ronda las mezcla y muestra las 50 antes de volver a sortearlas.",
+    "Salen los Pokémon asignados a los porfolios inscritos. Al abrir la Poké Ball, puedes pulsar la URL bajo el Pokémon para visitar el porfolio que le tocó.",
   ],
 ]
 
@@ -130,12 +131,22 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             <span>Estrellas por favorito</span>
           </div>
           <div>
-            <strong>50</strong>
+            <strong>
+              <StadiumSpeciesCount
+                initial={
+                  new Set(
+                    initial.entries
+                      .map((entry) => entry.pokemon)
+                      .filter(Boolean)
+                  ).size
+                }
+              />
+            </strong>
             <span>Pokémon en el estadio</span>
           </div>
           <div>
-            <strong>06</strong>
-            <span>Generaciones</span>
+            <strong>05</strong>
+            <span>Generaciones de la liga</span>
           </div>
         </div>
       </div>

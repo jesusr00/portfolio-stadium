@@ -250,6 +250,9 @@ body:has(.stadium-entrance[data-entering]:not([data-revealing]))
 .stadium-loader {
   --loader-lane: clamp(1.8rem, 5svh, 3.25rem);
   --loader-runner: clamp(5.75rem, 10.5vw, 10.25rem);
+  --loader-flyer: calc(var(--loader-runner) * 1.35);
+  --loader-flight-height: calc(var(--loader-lane) / 3);
+  --loader-pass: 14s;
   --loader-inset: var(--gutter);
   --loader-track: #233855;
   --loader-blue: #112641;
@@ -275,11 +278,15 @@ body:has(.stadium-entrance[data-entering]:not([data-revealing]))
     opacity var(--tunnel-fade) ease-in-out var(--tunnel-delay),
     visibility 0s var(--loader-exit);
 }
+/* Live league updates can warm a new assignment during the walk. */
+.stadium-entrance[data-entering] .stadium-loader {
+  display: none;
+}
 .stadium-loader[data-finished] .loader-board {
   opacity: 0;
   transition: opacity 440ms ease-in;
 }
-/* Keep Pikachu running through the dissolve, then retire the animation. */
+/* Let the current Pokémon finish the dissolve. */
 @supports (transition-behavior: allow-discrete) {
   .stadium-loader[data-finished] {
     display: none;
@@ -320,7 +327,10 @@ body:has(.stadium-entrance[data-entering]:not([data-revealing]))
 .loader-course {
   margin-block-start: clamp(1rem, 5svh, 3.75rem);
   position: relative;
-  height: calc(var(--loader-runner) * 5 / 7 + var(--loader-lane));
+  height: calc(
+    var(--loader-flyer) * 5 / 7 + var(--loader-flight-height) +
+      var(--loader-lane)
+  );
   overflow: hidden;
   background:
     repeating-linear-gradient(
@@ -347,28 +357,50 @@ body:has(.stadium-entrance[data-entering]:not([data-revealing]))
   opacity: 0.55;
 }
 .loader-runner {
+  --leg: 0;
+  --frames: 14;
+  --stride: 900ms;
   position: absolute;
   left: 0;
   bottom: calc(var(--loader-lane) - 0.3rem);
   width: var(--loader-runner);
   aspect-ratio: 7/5;
-  animation: stadium-sprint 4s linear -0.65s infinite;
+  visibility: hidden;
+  animation: stadium-sprint calc(3 * var(--loader-pass)) linear infinite;
+  /* Start with Pikachu already entering, then hand off at each screen edge. */
+  animation-delay: calc((var(--leg) - 0.2) * var(--loader-pass));
+}
+.loader-runner[data-pokemon="charizard"] {
+  --leg: 1;
+  --frames: 24;
+  --stride: 2.5s;
+  width: var(--loader-flyer);
+  bottom: calc(var(--loader-lane) + var(--loader-flight-height));
+}
+.loader-runner[data-pokemon="gengar"] {
+  --leg: 2;
+  --frames: 20;
+  --stride: 1.8s;
 }
 .loader-runner i {
   display: block;
   width: 100%;
   height: 100%;
   background-position: left center;
-  background-size: 1400% 100%;
+  background-size: calc(var(--frames) * 100%) 100%;
   background-repeat: no-repeat;
-  animation: stadium-stride 417ms steps(14, jump-none) infinite;
+  animation: stadium-stride var(--stride) steps(var(--frames), jump-none)
+    infinite;
 }
 @keyframes stadium-sprint {
   from {
-    transform: translateX(calc(-1 * var(--loader-runner)));
+    transform: translateX(-100%);
+    visibility: visible;
   }
+  33.333333%,
   to {
     transform: translateX(100vw);
+    visibility: hidden;
   }
 }
 @keyframes stadium-stride {
@@ -414,13 +446,18 @@ body:has(.stadium-entrance[data-entering]:not([data-revealing]))
   .loader-heading h2 {
     max-width: 10ch;
   }
-  .loader-runner {
-    animation-duration: 2.7s;
+  .stadium-loader {
+    --loader-pass: 9s;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .loader-runner {
+    display: none;
     animation: none;
+  }
+  .loader-runner[data-pokemon="pikachu"] {
+    display: block;
+    visibility: visible;
     transform: translateX(var(--loader-inset));
   }
   .loader-runner i {

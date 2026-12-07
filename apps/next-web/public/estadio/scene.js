@@ -16,7 +16,9 @@
   let switchFinished = Promise.resolve()
   const summonButton = document.getElementById("summon")
   const assetBase = document.currentScript.src || document.baseURI
-  const encounters = [
+  const usesPortfolios = document.documentElement.dataset.encounters === "portfolios"
+  // Only the standalone demo and the review export use the historical catalog.
+  let encounters = usesPortfolios ? [] : [
     [
       "Blastoise",
       "./assets/encounters/blastoise.gif",
@@ -211,7 +213,7 @@
       "./assets/encounters/sylveon.gif",
       "./assets/cries/sylveon.mp3",
     ],
-  ]
+  ].map(([name, sprite, cry]) => ({ id: name, name, sprite, cry }))
   const status = document.getElementById("encounter-name")
   const reviewSelect = document.getElementById("review-pokemon")
   let reviewIndex = 0
@@ -222,15 +224,17 @@
     const order = (name) =>
       reviewFirst.includes(name) ? reviewFirst.indexOf(name) : reviewFirst.length
     encounters.sort(
-      ([a], [b]) => order(a) - order(b) || a.localeCompare(b, "es")
+      (a, b) => order(a.name) - order(b.name) || a.name.localeCompare(b.name, "es")
     )
-    encounters.forEach(([name], index) =>
+    encounters.forEach(({ name }, index) =>
       reviewSelect.add(new Option(name, String(index)))
     )
   }
   let remaining = []
-  let lastEncounter
-  function drawEncounter() {
+  let lastId
+  function upcomingEntry() {
+    if (reviewSelect) return encounters[reviewIndex]
+    if (!encounters.length) return null
     if (!remaining.length) {
       remaining = [...encounters]
       for (let i = remaining.length - 1; i > 0; i--) {
@@ -239,12 +243,11 @@
       }
       // The last draw from one bag and the first draw from the next also differ.
       const end = remaining.length - 1
-      if (remaining[end] === lastEncounter) {
+      if (remaining[end].id === lastId) {
         ;[remaining[0], remaining[end]] = [remaining[end], remaining[0]]
       }
     }
-    lastEncounter = remaining.pop()
-    return lastEncounter
+    return remaining.at(-1)
   }
   const embeddedViewer =
     window.parent !== window &&
@@ -266,20 +269,23 @@
       })
     }
   })
-  // Keep compressed GIFs as blob URLs. Only the upcoming and visible Pokémon need images.
+  // Cache compressed media. Only the upcoming and visible sprites need decoded images.
   const encounterFiles = new Map()
   function encounterFile(path, sprite) {
     const url = new URL(path, assetBase)
     if (!embeddedViewer && sprite) return Promise.resolve(url.href)
     if (encounterFiles.has(path)) return encounterFiles.get(path)
     const file = mediaCacheReady.then(async () => {
+      if (usesPortfolios && encounterFiles.get(path) !== file)
+        throw new Error("Encounter is no longer assigned")
       const response = await fetch(url, { cache: "force-cache" })
       if (!response.ok) throw new Error("Could not load " + url.pathname)
       const blob = await response.blob()
-      const header = new Uint8Array(await blob.slice(0, 6).arrayBuffer())
+      const header = new Uint8Array(await blob.slice(0, 12).arrayBuffer())
       const signature = String.fromCharCode(...header)
       const valid = sprite
-        ? signature === "GIF89a" || signature === "GIF87a"
+        ? (signature.startsWith("RIFF") && signature.slice(8) === "WEBP") ||
+          (!usesPortfolios && /^GIF8[79]a/.test(signature))
         : signature.startsWith("ID3") ||
           (header[0] === 0xff && (header[1] & 0xe0) === 0xe0)
       if (!valid) throw new Error("Invalid encounter media: " + url.pathname)
@@ -287,15 +293,24 @@
     })
     if (embeddedViewer) {
       encounterFiles.set(path, file)
-      file.catch(() => encounterFiles.delete(path))
+      file.catch(() => {
+        if (encounterFiles.get(path) === file) encounterFiles.delete(path)
+      })
     }
     return file
   }
-  function prepareEncounter(
-    entry = reviewSelect ? encounters[reviewIndex] : drawEncounter()
-  ) {
-    const [name, path, cryPath] = entry
-    const image = encounterFile(path, true)
+  let nextEncounter
+  function prepareNext() {
+    const entry = upcomingEntry()
+    if (!entry) {
+      nextEncounter = null
+      return
+    }
+    if (sameMedia(entry, nextEncounter?.entry)) {
+      nextEncounter.entry = entry
+      return
+    }
+    const image = encounterFile(entry.sprite, true)
       .then(async (src) => {
         const image = new Image()
         image.src = src
@@ -303,13 +318,79 @@
         return image
       })
       .catch(() => null)
-    const cry = encounterFile(cryPath, false).catch(() => null)
-    return { name, image, cry }
+    const cry = encounterFile(entry.cry, false).catch(() => null)
+    nextEncounter = { entry, image, cry }
   }
-  const firstEncounter = reviewSelect
-    ? encounters[reviewIndex]
-    : drawEncounter()
-  let nextEncounter = prepareEncounter(firstEncounter)
+  function sameMedia(a, b) {
+    return a && b && a.name === b.name && a.sprite === b.sprite && a.cry === b.cry
+  }
+  prepareNext()
+
+  let rosterRevision = 0
+  function updatePortfolios(portfolios) {
+    const byId = new Map()
+    for (const item of portfolios) {
+      if (!item || typeof item.id !== "string" || !item.id ||
+          typeof item.name !== "string" || !item.name || typeof item.url !== "string")
+        continue
+      try {
+        const url = new URL(item.url)
+        if (!/^https?:$/.test(url.protocol) || url.username || url.password) continue
+        const { id, name, sprite, cry } = item
+        if (![sprite, cry].every((path) =>
+          typeof path === "string" && path.startsWith("/") &&
+          new URL(path, location.href).origin === location.origin
+        )) continue
+        byId.set(id, { id, name, sprite, cry, url: url.href })
+      } catch {
+        // Ignore incomplete or invalid entries in the snapshot.
+      }
+    }
+    const updated = [...byId.values()].sort((a, b) => a.id.localeCompare(b.id))
+    if (JSON.stringify(updated) === JSON.stringify(encounters)) return
+    rosterRevision++
+    const assignedFiles = new Set(updated.flatMap(({ sprite, cry }) => [sprite, cry]))
+    for (const [path, file] of encounterFiles) {
+      if (assignedFiles.has(path)) continue
+      encounterFiles.delete(path)
+      file.then((result) => {
+        if (typeof result === "string") URL.revokeObjectURL(result)
+      }, () => {})
+    }
+    const previousIds = new Set(encounters.map(({ id }) => id))
+    encounters = updated
+    remaining = remaining.map(({ id }) => byId.get(id)).filter(Boolean)
+    if (remaining.length) {
+      for (const entry of updated) {
+        if (!previousIds.has(entry.id))
+          remaining.splice(Math.floor(Math.random() * (remaining.length + 1)), 0, entry)
+      }
+    }
+    if (activeRelease) {
+      const entry = byId.get(activeRelease.entry.id)
+      if (sameMedia(entry, activeRelease.entry)) activeRelease.entry = entry
+      else finishSummon()
+    }
+    if (shownPortfolio) {
+      const entry = byId.get(shownPortfolio.id)
+      if (sameMedia(entry, shownPortfolio)) showPortfolio(entry)
+      else clearStatus()
+    } else if (!activeRelease) {
+      clearStatus()
+    }
+    prepareNext()
+  }
+  const initialRoster = new Promise((resolve) => {
+    if (!usesPortfolios || !embeddedViewer) return resolve()
+    window.addEventListener("message", (event) => {
+      if (event.source !== window.parent || event.origin !== location.origin ||
+        event.data?.type !== "stadium:portfolios" || !Array.isArray(event.data.portfolios))
+        return
+      updatePortfolios(event.data.portfolios)
+      resolve()
+    })
+    window.parent.postMessage("stadium:request-portfolios", location.origin)
+  })
 
   function reportViewerError() {
     if (
@@ -322,12 +403,14 @@
   }
   async function announceReady() {
     if (!embeddedViewer) return
+    await initialRoster
+    const revision = rosterRevision
+    const first = nextEncounter
     const state = document.documentElement.dataset
-    // Count each encounter and each decoded stage asset, plus the first sprite and the ball.
-    const total = encounters.length + buttons.length + 3
+    const total = encounters.length + buttons.length + 2 + Number(Boolean(first))
     let completed = 0
     function advance() {
-      if (state.stadiumReady === "error") return
+      if (revision !== rosterRevision || state.stadiumReady === "error") return
       const progress = ++completed / total
       state.stadiumProgress = String(Math.floor(progress * 100))
       window.parent.postMessage(
@@ -335,22 +418,12 @@
         location.origin
       )
     }
-    const queue = [
-      firstEncounter,
-      ...encounters.filter((entry) => entry !== firstEncounter),
-    ]
+    const queue = [...encounters]
     async function preloadEncounters() {
-      while (queue.length) {
-        const [, sprite, cry] = queue.shift()
-        try {
-          await Promise.all([
-            encounterFile(sprite, true),
-            encounterFile(cry, false),
-          ])
-          advance()
-        } catch {
-          reportViewerError()
-        }
+      while (queue.length && revision === rosterRevision) {
+        const { sprite, cry } = queue.shift()
+        await Promise.all([encounterFile(sprite, true), encounterFile(cry, false)])
+        advance()
       }
     }
     try {
@@ -362,16 +435,18 @@
         ...buttons.map((button) =>
           button.querySelector("img").decode().then(advance)
         ),
-        nextEncounter.image.then((image) => {
+        first?.image.then((image) => {
           if (!image) throw new Error("Could not decode the first encounter")
           advance()
         }),
         ...Array.from({ length: 3 }, preloadEncounters),
       ])
+      if (revision !== rosterRevision) return announceReady()
       if (state.stadiumReady === "error") return
       state.stadiumReady = "true"
       window.parent.postMessage("stadium:viewer-ready", location.origin)
     } catch {
+      if (revision !== rosterRevision) return announceReady()
       reportViewerError()
     }
   }
@@ -462,11 +537,41 @@
   let finishTimer
   let poseChanged
   let changeShell
-  function finishSummon() {
+  let shownPortfolio
+  let linkTimer
+  const portfolioLink = document.createElement("a")
+  const linkText = document.createElement("span")
+  portfolioLink.target = "_blank"
+  portfolioLink.rel = "noopener noreferrer"
+  portfolioLink.append(linkText)
+  function clearStatus() {
+    clearTimeout(linkTimer)
+    shownPortfolio = null
+    status.replaceChildren()
+  }
+  function showPortfolio(entry) {
+    shownPortfolio = entry
+    portfolioLink.href = entry.url
+    linkText.textContent = entry.url
+    portfolioLink.title = entry.url
+    if (!portfolioLink.isConnected) status.replaceChildren(portfolioLink)
+  }
+  function dismissLinkLater() {
+    clearTimeout(linkTimer)
+    if (!shownPortfolio || activeRelease) return
+    linkTimer = setTimeout(() => {
+      const hovering = matchMedia("(hover: hover)").matches && portfolioLink.matches(":hover")
+      if (document.activeElement !== portfolioLink && !hovering) clearStatus()
+    }, 6000)
+  }
+  portfolioLink.addEventListener("blur", dismissLinkLater)
+  portfolioLink.addEventListener("pointerleave", dismissLinkLater)
+  function finishSummon(keepLink = false) {
     clearTimeout(finishTimer)
     activeRelease?.stopCry?.()
     activeRelease = null
-    status.textContent = ""
+    if (keepLink === true && shownPortfolio) dismissLinkLater()
+    else clearStatus()
     summonTime = null
     field.classList.remove("summoning")
     poseChanged?.()
@@ -475,9 +580,20 @@
   async function summon() {
     if (activeRelease) return
     clearTimeout(finishTimer)
-    const release = {}
+    clearStatus()
+    if (!nextEncounter) {
+      status.textContent = "Aún no hay porfolios en el estadio."
+      return
+    }
+    const { entry, image: sprite, cry } = nextEncounter
+    const release = { entry }
     activeRelease = release
-    const { name, image: sprite, cry } = nextEncounter
+    if (!reviewSelect) {
+      remaining.pop()
+      lastId = entry.id
+      nextEncounter = null
+      prepareNext()
+    }
     const decoded = decodeCry(cry)
     const [image] = await Promise.all([sprite, switchFinished])
     if (activeRelease !== release) return
@@ -485,7 +601,10 @@
       finishSummon()
       status.textContent = "Vuelve a tocar el botón para otro encuentro."
       finishTimer = setTimeout(finishSummon, summonDuration)
-      nextEncounter = prepareEncounter()
+      if (reviewSelect) {
+        nextEncounter = null
+        prepareNext()
+      }
       return
     }
     // Draw the sprite's first frame so the portable demo can use the same asset offline.
@@ -493,9 +612,9 @@
     still.height = image.naturalHeight
     still.getContext("2d")?.drawImage(image, 0, 0)
     summoned.src = image.src
-    summoned.dataset.species = name
-    status.textContent = "¡" + name + "!"
-    if (!reviewSelect) nextEncounter = prepareEncounter()
+    summoned.dataset.species = entry.name
+    if (usesPortfolios) showPortfolio(release.entry)
+    else status.textContent = "¡" + entry.name + "!"
     field.style.setProperty("--energy", summonColors[selected])
     field.classList.remove("summoning")
     void field.offsetWidth
@@ -505,7 +624,7 @@
     void playCry(decoded, release)
     clearTimeout(finishTimer)
     if (!poseChanged || reducedMotion.matches) {
-      finishTimer = setTimeout(finishSummon, summonDuration)
+      finishTimer = setTimeout(() => finishSummon(true), summonDuration)
     }
     poseChanged?.()
   }
@@ -520,7 +639,7 @@
       finishSummon()
       if (index !== reviewIndex) {
         reviewIndex = index
-        nextEncounter = prepareEncounter()
+        prepareNext()
       }
       reviewSelect.selectedIndex = reviewIndex
       position.textContent = reviewIndex + 1 + " / " + encounters.length
@@ -575,17 +694,15 @@
     const { name, shell } = types[selected]
     field.style.setProperty("--shell", shell)
     field.dataset.model = ["poke", "ultra", "master"][selected]
-    status.textContent = ""
+    clearStatus()
     buttons.forEach((button, i) => {
       button.removeAttribute("data-queued")
       button.setAttribute("aria-pressed", String(i === selected))
     })
-    const label =
-      "Abrir la " +
-      name +
-      (reviewSelect
-        ? " para ver el Pokémon seleccionado"
-        : " para descubrir un Pokémon aleatorio")
+    let action = "descubrir un Pokémon aleatorio"
+    if (usesPortfolios) action = "descubrir un porfolio"
+    if (reviewSelect) action = "ver el Pokémon seleccionado"
+    const label = "Abrir la " + name + " para " + action
     canvas.setAttribute("aria-label", label)
     summonButton.setAttribute("aria-label", label)
     switchFinished = transitionShell(selected, initial)
@@ -912,7 +1029,7 @@
     if (summonTime !== null && !reducedMotion.matches) {
       summonTime += delta
       field.style.setProperty("--release-delay", -summonTime + "ms")
-      if (summonTime >= summonDuration) finishSummon()
+      if (summonTime >= summonDuration) finishSummon(true)
     }
     previous = now
     draw()

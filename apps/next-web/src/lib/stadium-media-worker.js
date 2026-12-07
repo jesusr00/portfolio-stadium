@@ -95,10 +95,18 @@ self.addEventListener("fetch", (event) => {
   )
 })
 
-async function warm(port) {
+let latestWarm = 0
+async function warm(port, paths) {
+  const generation = ++latestWarm
+  let cancelled = false
+  port.onmessage = (event) => {
+    if (event.data === "cancel") cancelled = true
+  }
   const cache = await mediaCache
   const cached = new Set((await cache.keys()).map((request) => request.url))
-  const assets = Object.keys(files)
+  const assets = new Set(paths)
+  if (!assets.size || [...assets].some((path) => !Object.hasOwn(files, path)))
+    throw new Error("Invalid media selection")
   const currentKeys = new Set()
   const pending = []
   let total = 0,
@@ -118,7 +126,7 @@ async function warm(port) {
   }
   report()
   async function run() {
-    while (pending.length) {
+    while (!cancelled && pending.length) {
       const path = pending.shift()
       try {
         await storeMedia(path, cache)
@@ -139,19 +147,31 @@ async function warm(port) {
       }
     })
   )
+  if (cancelled) return
   const failure = results.find((result) => result.status === "rejected")
   if (failure) throw failure.reason
-  if (self.registration.active?.scriptURL === self.location.href) {
+  if (
+    generation === latestWarm &&
+    self.registration.active?.scriptURL === self.location.href
+  ) {
     for (const key of cached) if (!currentKeys.has(key)) await cache.delete(key)
   }
   port.postMessage({ done: true })
 }
 
 self.addEventListener("message", (event) => {
-  if (event.data !== "stadium:warm" || !event.ports[0]) return
   const port = event.ports[0]
+  if (!port) return
+  if (event.data === "stadium:warm") {
+    // An open tab with the old protocol can reload into the selective loader.
+    port.postMessage({ failed: true })
+    port.close()
+    return
+  }
+  if (event.data?.type !== "stadium:warm" || !Array.isArray(event.data.paths))
+    return
   event.waitUntil(
-    warm(port)
+    warm(port, event.data.paths)
       .catch((error) =>
         port.postMessage({
           failed: true,

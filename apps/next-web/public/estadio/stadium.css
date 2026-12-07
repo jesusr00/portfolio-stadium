@@ -609,6 +609,36 @@ svg {
   font: italic 800 clamp(1rem, 4.5cqh, 1.5rem) var(--display);
 }
 .encounter-status:empty { display: none; }
+[data-encounters="portfolios"] .encounter-status {
+  width: max-content;
+  max-width: min(100%, 50vw);
+  padding: var(--space-1) var(--space-3);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  white-space: normal;
+  text-align: center;
+}
+[data-encounters="portfolios"] .encounter-status:has(a) {
+  padding: 0;
+}
+.encounter-status a {
+  display: grid;
+  align-items: center;
+  min-height: var(--target-size);
+  padding: var(--space-1) var(--space-3);
+  color: var(--yellow);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+  pointer-events: auto;
+}
+.encounter-status a span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
 .ball-fallback::before,
 .ball-fallback::after {
   content: "";
@@ -1363,6 +1393,9 @@ body:has(dialog[open]) {
     --encounter-width: 137cqh;
     width: min(99cqh, 88cqw);
     height: 80cqh;
+  }
+  [data-encounters="portfolios"] .encounter-status {
+    max-width: min(66vw, calc(var(--mobile-arena-height) + var(--target-size)));
   }
   .hero-foot {
     bottom: 10px;

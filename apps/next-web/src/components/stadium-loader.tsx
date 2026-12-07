@@ -28,9 +28,11 @@ export function StadiumLoader({
           </span>
         </div>
         <div className="loader-course" aria-hidden="true">
-          <div className="loader-runner">
-            <i />
-          </div>
+          {["pikachu", "charizard", "gengar"].map((pokemon) => (
+            <div className="loader-runner" data-pokemon={pokemon} key={pokemon}>
+              <i />
+            </div>
+          ))}
           <div className="loader-finish" />
         </div>
         <progress

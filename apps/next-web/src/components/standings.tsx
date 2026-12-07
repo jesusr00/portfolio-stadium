@@ -14,6 +14,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { RatingDialog } from "./rating-dialog"
 import { PortfolioLink } from "./portfolio-link"
+import { publishStadiumPortfolios } from "./stadium-portfolios"
 import { finishCompetition, saveRating } from "@/app/actions"
 
 const votingClosedMessage = "La votación ha cerrado."
@@ -31,6 +32,9 @@ export function LeagueStandings({
 }) {
   const router = useRouter()
   const [snapshot, setSnapshot] = useState(initial)
+  useLayoutEffect(() => {
+    publishStadiumPortfolios(snapshot.entries)
+  }, [snapshot.entries])
   const [stale, setStale] = useState(false)
   const [animate, setAnimate] = useState(true)
   const [audioError, setAudioError] = useState(false)
