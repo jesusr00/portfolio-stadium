@@ -3,7 +3,6 @@
 import Image from "next/image"
 import { useEffect, useId, useRef, useState } from "react"
 import { getStadiumMotion, useAnimationsPaused } from "./motion-preference"
-import type { CompanionGesture } from "./companion-scene"
 import { companionCry } from "./companion-cry"
 import styles from "./portfolio-companion.module.css"
 
@@ -14,12 +13,11 @@ type Pokemon = {
   cry: string
   model: string
 }
-type Scene = { perform: (gesture: CompanionGesture) => void }
 
 function Companion({ pokemon, paused }: { pokemon: Pokemon; paused: boolean }) {
   const title = useId()
   const host = useRef<HTMLDivElement>(null)
-  const [scene, setScene] = useState<Scene | null>(null)
+  const [ready, setReady] = useState(false)
 
   useEffect(() => {
     const layer = host.current
@@ -43,7 +41,7 @@ function Companion({ pokemon, paused }: { pokemon: Pokemon; paused: boolean }) {
       "webglcontextlost",
       () => {
         controller.abort()
-        setScene(null)
+        setReady(false)
       },
       { capture: true, signal }
     )
@@ -51,8 +49,8 @@ function Companion({ pokemon, paused }: { pokemon: Pokemon; paused: boolean }) {
       .then(({ openCompanionScene }) =>
         openCompanionScene(layer, pokemon.model, signal, cry.play, cry.stop)
       )
-      .then((result) => {
-        if (!signal.aborted) setScene(result)
+      .then(() => {
+        if (!signal.aborted) setReady(true)
       })
       .catch(() => {
         /* The same species remains visible in the image fallback. */
@@ -66,38 +64,18 @@ function Companion({ pokemon, paused }: { pokemon: Pokemon; paused: boolean }) {
   return (
     <section className={styles.companion} aria-labelledby={title}>
       <header className={styles.heading}>
-        <div>
-          <p className="kicker">
-            <span aria-hidden="true" />
-            MI COMPAÑERO
-          </p>
-          <h2 id={title}>{pokemon.name}</h2>
-        </div>
-        <div className={styles.commands}>
-          <button
-            type="button"
-            className="secondary"
-            disabled={!scene}
-            onClick={() => scene?.perform("attack")}
-          >
-            Atacar
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={!scene}
-            onClick={() => scene?.perform("roar")}
-          >
-            Rugir
-          </button>
-        </div>
+        <p className="kicker">
+          <span aria-hidden="true" />
+          MI COMPAÑERO
+        </p>
+        <h2 id={title}>{pokemon.name}</h2>
       </header>
       <div
         className={styles.court}
         role="img"
         aria-label={pokemon.name + " en el campo de entrenamiento"}
       >
-        {!scene && (
+        {!ready && (
           <picture className={styles.fallback}>
             <source
               media={paused ? "all" : "(prefers-reduced-motion: reduce)"}

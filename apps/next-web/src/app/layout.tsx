@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Script from "next/script"
 import { AnimationToggle } from "@/components/motion-preference"
+import { PlaybackTooltip } from "@/components/playback-tooltip"
 import { StadiumEntrance } from "@/components/stadium-entrance"
 import { Brand } from "@/components/brand"
 import { Navigation, ScrollToTop } from "@/components/navigation"
@@ -69,19 +70,25 @@ export default async function RootLayout({
             <Brand />
             {trainer && <Navigation />}
             <div className="header-actions">
-              <button
-                id="music-toggle"
-                suppressHydrationWarning
-                className="music-toggle"
-                type="button"
-                aria-label="Música de fondo"
-                aria-pressed="true"
-                title="Silenciar Boss Battle Theme"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-                  <path d="M9 5.5 20 3v12.5a3.7 3.1 0 1 1-2-2.75V8.1l-7 1.6v8a3.7 3.1 0 1 1-2-2.75z" />
-                </svg>
-              </button>
+              <PlaybackTooltip id="music-help" label="Silenciar música">
+                <button
+                  id="music-toggle"
+                  suppressHydrationWarning
+                  className="music-toggle"
+                  type="button"
+                  aria-label="Música de fondo"
+                  aria-pressed="true"
+                  aria-describedby="music-help"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    fill="currentColor"
+                  >
+                    <path d="M9 5.5 20 3v12.5a3.7 3.1 0 1 1-2-2.75V8.1l-7 1.6v8a3.7 3.1 0 1 1-2-2.75z" />
+                  </svg>
+                </button>
+              </PlaybackTooltip>
               <AnimationToggle />
               {trainer ? (
                 <form className="account" action={logout}>

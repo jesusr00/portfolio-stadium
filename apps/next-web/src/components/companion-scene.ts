@@ -2,7 +2,7 @@ import * as THREE from "three"
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js"
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js"
 
-export type CompanionGesture = "attack" | "roar"
+type CompanionGesture = "attack" | "roar"
 
 function releaseModel(root: THREE.Object3D) {
   const geometries = new Set<THREE.BufferGeometry>()
@@ -341,7 +341,6 @@ export async function openCompanionScene(
     })
     visibility.observe(host)
     document.addEventListener("visibilitychange", syncPlayback, { signal })
-    return { perform }
   } catch (error) {
     dispose()
     throw error

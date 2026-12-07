@@ -129,15 +129,24 @@
     const button = document.querySelector(toggleSelector)
     if (!button) return
     button.setAttribute("aria-pressed", String(enabled))
-    if (!enabled) button.title = "Activar Boss Battle Theme"
-    else if (
-      landingReady &&
-      repeatTimer === null &&
-      (track.paused || (context && context.state !== "running"))
-    )
-      button.title = "La música sonará al interactuar. Pulsa para silenciar."
-    else button.title = "Silenciar Boss Battle Theme"
+    const hint = document.getElementById("music-help")
+    const action = enabled ? "Silenciar música" : "Activar música"
+    if (hint && hint.textContent !== action) hint.textContent = action
   }
+  // Escape also dismisses a hovered hint when keyboard focus is elsewhere.
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return
+    for (const control of document.querySelectorAll(
+      ".playback-control:is(:hover, :focus-within)"
+    )) control.dataset.dismissed = ""
+  })
+  function resetHint(event) {
+    const control = event.target.closest?.(".playback-control")
+    if (control && !control.contains(event.relatedTarget))
+      delete control.dataset.dismissed
+  }
+  document.addEventListener("pointerover", resetHint)
+  document.addEventListener("focusin", resetHint)
   function enableVolumeControl() {
     if (volumeInitialized) return
     volumeInitialized = true
