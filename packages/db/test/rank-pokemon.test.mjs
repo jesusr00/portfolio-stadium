@@ -41,14 +41,26 @@ test("the provisional draw mixes strength, stays with each signup and reserves A
   )
 })
 
-test("live positions span the full catalogue at any league size, with a single Arceus", () => {
+test("the same ranked league keeps its draw and Arceus can be drawn or absent", () => {
+  const roster = rankingPokemon(orders(3), live).map(({ name }) => name)
+  assert.equal(roster[0], "Mew")
+  assert.ok(!roster.includes("Arceus"))
+  assert.deepEqual(
+    rankingPokemon([3, 1, 2], live).map(({ name }) => name),
+    roster
+  )
+  const other = { ...live, seed: "00000000-0000-4000-8000-000000000055" }
+  assert.equal(rankingPokemon(orders(3), other)[0].name, "Arceus")
+  assert.equal(rankingPokemon(orders(249), live)[0].name, "Giratina")
+})
+
+test("live positions preserve strength order and unique badges until all species are used", () => {
   assert.deepEqual(rankingPokemon([], provisional), [])
   assert.deepEqual(rankingPokemon([], live), [])
   const full = rankingPokemon(orders(250), live).map((b) => b.name)
-  for (const count of [1, 2, 3, 10, 249, 250, 302]) {
+  for (const count of [...orders(250), 302]) {
     const names = rankingPokemon(orders(count), live).map((b) => b.name)
-    assert.equal(names[0], "Arceus")
-    assert.equal(names.filter((n) => n === "Arceus").length, 1)
+    if (names.includes("Arceus")) assert.equal(names[0], "Arceus")
     if (count > 1) assert.equal(names.at(-1), "Pidgey")
     assert.equal(new Set(names).size, Math.min(count, 250))
     const ranks = names.map((n) => full.indexOf(n))

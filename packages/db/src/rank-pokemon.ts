@@ -63,12 +63,8 @@ function badgeMedia(name: string) {
   return { name, sprite: badge + ".webp", portrait: badge + "-still.webp", cry }
 }
 
-// Pair the two shuffled halves, then append the one unpaired species.
-// The league's permanent seed keeps each slot stable as the field grows.
-function provisionalDeck(seed: string) {
-  const candidates = species.slice(0, -1)
-  const middle = Math.ceil(candidates.length / 2)
-  const shuffled = candidates
+function seededOrder(candidates: readonly string[], seed: string) {
+  return candidates
     .map((name, index) => ({
       name,
       index,
@@ -77,6 +73,14 @@ function provisionalDeck(seed: string) {
         .digest(),
     }))
     .sort((a, b) => a.key.compare(b.key))
+}
+
+// Pair the two shuffled halves, then append the one unpaired species.
+// The league's permanent seed keeps each slot stable as the field grows.
+function provisionalDeck(seed: string) {
+  const candidates = species.slice(0, -1)
+  const middle = Math.ceil(candidates.length / 2)
+  const shuffled = seededOrder(candidates, seed)
   const lower = shuffled.filter(({ index }) => index < middle)
   const upper = shuffled.filter(({ index }) => index >= middle)
   const lowerFirst = (parseInt(seed.slice(-2), 16) & 1) === 0
@@ -101,11 +105,17 @@ export function rankingPokemon(
   }
   const strongest = species.length - 1
   const last = Math.min(registrations.length - 1, strongest)
+  // With three places the leader draws from the top third, with ten from
+  // the top tenth. Use the same draw when a different portfolio takes first.
+  const bandSize = Math.ceil(species.length / (last + 1))
+  const bandStart = species.length - bandSize
+  const champion =
+    bandStart + seededOrder(species.slice(bandStart), draw.seed)[0].index
   return registrations.map((_, rank) => {
-    const index =
-      last === 0
-        ? strongest
-        : Math.round((strongest * Math.max(0, last - rank)) / last)
+    if (rank === 0) return badgeMedia(species[champion])
+    const spaced = Math.round((strongest * (last - rank)) / last)
+    // Keep existing lower slots wherever possible, leaving room for every rank.
+    const index = Math.max(0, Math.min(spaced, champion - rank))
     return badgeMedia(species[index])
   })
 }

@@ -161,6 +161,10 @@ test(
 
             // Exercise the application's own pool, publication and voting entry points.
             process.env.DATABASE_URL = url.href
+            await pool.query(
+              "update pokemon_draw set seed = $1 where competition_id = 1",
+              ["d32864f2-f4f8-4c94-ad37-aad8a6610e4c"]
+            )
             const badges = async () =>
               Object.fromEntries(
                 (await standings()).entries.map((r) => [r.id, r.pokemon])
@@ -205,14 +209,14 @@ test(
                 ratePortfolio(voter, zoe, 1),
                 ratePortfolio(late, ana, 1),
               ])
-              assert.equal((await badges())[ana], "Arceus")
+              assert.equal((await badges())[ana], "Mew")
               await ratePortfolio(voter, zoe, 3)
-              assert.equal((await badges())[zoe], "Arceus")
+              assert.equal((await badges())[zoe], "Mew")
               await putPortfolio(late, "AAA", "https://last.example")
               assert.equal((await badges())[late], "Pidgey")
               await ratePortfolio(voter, zoe, null)
               await ratePortfolio(late, ana, null)
-              assert.equal((await badges())[ana], "Arceus")
+              assert.equal((await badges())[ana], "Rayquaza")
               assert.equal((await badges())[late], "Pidgey")
               const slots = (
                 await pool.query(

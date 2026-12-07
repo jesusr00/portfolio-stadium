@@ -36,6 +36,13 @@ docker compose up -d --wait --wait-timeout 120 --no-deps --no-build --pull never
 
 curl --fail --silent --show-error --noproxy 127.0.0.1 --max-time 10 "http://127.0.0.1:${NEXT_HOST_PORT:-3000}/" >/dev/null
 curl --fail --silent --show-error --noproxy 127.0.0.1 --max-time 10 "http://127.0.0.1:${NEXT_HOST_PORT:-3000}/api/health/db" >/dev/null
+curl --fail --silent --show-error --noproxy 127.0.0.1 --max-time 10 "http://127.0.0.1:${NEXT_HOST_PORT:-3000}/api/standings" |
+  node --input-type=module -e '
+    import { readFileSync } from "node:fs"
+    const { entries } = JSON.parse(readFileSync(0, "utf8"))
+    const species = new Set(entries.map(entry => entry.pokemon))
+    console.log(`Standings: ${entries.length} portfolios, ${species.size} species, Arceus present: ${species.has("Arceus")}`)
+  '
 curl --fail --silent --show-error --noproxy 127.0.0.1 --max-time 10 "http://127.0.0.1:${ASTRO_HOST_PORT:-4321}/" >/dev/null
 
 if [[ -n "${AUTH_URL:-}" ]]; then

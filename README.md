@@ -191,7 +191,9 @@ league seed and registration order keep each draw stable across edits, new
 entries and restarts. The deck repeats after 249 entries.
 
 The first vote switches the league to ranked Pokémon, even if that vote is
-later withdrawn. The leader gets Arceus. For two or more entries, the server
+later withdrawn. The league seed draws the leader's badge from the strongest
+portion of the catalogue for its field size (the top third for three entries).
+Arceus is eligible alongside the other candidates. For two or more entries, the server
 spaces badges across the catalogue down to Pidgey in last place. Beyond 250
 entries, the additional places share Pidgey. Total stars determine rank, with
 earlier portfolio registrations winning ties. Existing installations lack
