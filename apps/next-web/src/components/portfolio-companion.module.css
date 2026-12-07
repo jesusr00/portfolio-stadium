@@ -1,26 +1,57 @@
-.companion {
-  margin-block-end: calc(var(--space-3) * 2);
-}
-
-.heading {
-  margin-block-end: var(--space-3);
-}
-
-.court {
-  --court-height: clamp(
-    calc(var(--target-size) * 4.2),
-    24vw,
-    calc(var(--target-size) * 6.4)
+.hero {
+  --scene-height: clamp(
+    calc(var(--target-size) * 6.5),
+    25vw,
+    calc(var(--target-size) * 8)
   );
   position: relative;
   isolation: isolate;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.hero .copy {
+  height: var(--scene-height);
+  grid-template-columns: minmax(0, 32%) 1fr;
+  pointer-events: none;
+}
+
+.court {
+  position: absolute;
+  inset: 0 0 0 35%;
+  isolation: isolate;
   overflow: hidden;
-  height: var(--court-height);
-  width: 100%;
-  border: 1px solid var(--line);
-  border-radius: var(--space-1);
-  background: var(--panel) url("/estadio/assets/coliseo-cesped.webp") center
-    71% / cover no-repeat;
+  background-color: var(--panel);
+  background-position: center 55%;
+  background-size: cover;
+}
+
+.court::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--bg), transparent 15%);
+  pointer-events: none;
+}
+
+@media (max-width: 700px) {
+  .hero .copy {
+    height: auto;
+    display: block;
+    padding-block: calc(var(--space-3) * 2);
+  }
+  .court {
+    position: relative;
+    inset: auto;
+    height: clamp(
+      calc(var(--target-size) * 5),
+      61vw,
+      calc(var(--target-size) * 7)
+    );
+  }
+  .court::after {
+    background: linear-gradient(var(--bg), transparent 14%);
+  }
 }
 
 .viewport,
@@ -44,4 +75,23 @@
   height: 75%;
   max-width: 72%;
   object-fit: contain;
+}
+
+.hero .intro {
+  color: var(--soft);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.motionPicker {
+  margin-top: var(--space-3);
+  min-height: var(--target-size);
+  padding-inline: var(--space-3);
+  font: inherit;
+  font-weight: 700;
+  color: var(--text);
+  background-color: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--space-1);
+  pointer-events: auto;
 }

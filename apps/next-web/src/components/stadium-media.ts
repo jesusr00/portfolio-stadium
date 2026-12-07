@@ -6,10 +6,7 @@ import {
   createStadiumPreloader,
   type MediaProgress,
 } from "@/lib/stadium-preloader"
-import {
-  companionModelUrl,
-  selectStadiumMedia,
-} from "@/lib/stadium-media-selection"
+import { selectStadiumMedia } from "@/lib/stadium-media-selection"
 
 type MediaManifest = {
   version: string
@@ -88,8 +85,9 @@ let environment: ReturnType<typeof openMediaCache> | undefined
 
 export function useStadiumMedia(trainerId?: string) {
   const { portfolios, failed } = useStadiumPortfolios()
-  const assigned = portfolios?.find((entry) => entry.id === trainerId)
-  const model = assigned && companionModelUrl(assigned.sprite)
+  const companionSprite = portfolios?.find(
+    (entry) => entry.id === trainerId
+  )?.sprite
   // Changes to a portfolio URL don't invalidate already prepared Pokémon media.
   const selection = useMemo(
     () =>
@@ -144,7 +142,7 @@ export function useStadiumMedia(trainerId?: string) {
         manifest.files,
         selected ? selected.split("\n") : [],
         window.matchMedia("(max-aspect-ratio: 1137/1000)").matches,
-        model
+        companionSprite
       )
       queue.current(files)
     }
@@ -157,6 +155,6 @@ export function useStadiumMedia(trainerId?: string) {
     return () => {
       active = false
     }
-  }, [selection, model])
+  }, [selection, companionSprite])
   return failed ? { ...initial, failed: true } : pack
 }

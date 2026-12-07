@@ -3,7 +3,6 @@ import {
   receivedFeedback,
   standings,
 } from "@workspace/db/league"
-import { ArenaPage } from "@/components/arena-page"
 import { requireTrainer } from "@/lib/session"
 import { PortfolioEditor } from "@/components/portfolio-editor"
 import { MyPortfolioCompanion } from "@/components/my-portfolio-companion"
@@ -24,17 +23,13 @@ export default async function MyPortfolio({
   const pokemon =
     league.entries.find((row) => row.id === trainer.id)?.media ?? null
   return (
-    <ArenaPage
-      theme="electric"
-      title="Mi porfolio"
-      intro={
-        closed
-          ? "Consulta tu inscripción y el feedback que recibiste."
-          : "Inscribe tu porfolio y lee los comentarios de tus compañeros."
-      }
-    >
-      <MyPortfolioCompanion ownerId={trainer.id} initial={pokemon} />
-      <div className="league-columns">
+    <div className="league-page electric">
+      <MyPortfolioCompanion
+        ownerId={trainer.id}
+        initial={pokemon}
+        closed={closed}
+      />
+      <div className="wrap page-content league-columns">
         <PortfolioEditor
           key={entry?.previewVersion ?? "new"}
           trainer={trainer}
@@ -42,6 +37,7 @@ export default async function MyPortfolio({
           closed={closed}
           saved={query.guardado === "1"}
         />
+        <PendingEvaluations trainerId={trainer.id} closed={closed} />
         <section className="league-panel inbox" aria-labelledby="inbox-title">
           <h2 id="inbox-title">Feedback recibido</h2>
           {comments.length ? (
@@ -74,7 +70,6 @@ export default async function MyPortfolio({
           )}
         </section>
       </div>
-      <PendingEvaluations trainerId={trainer.id} closed={closed} />
-    </ArenaPage>
+    </div>
   )
 }

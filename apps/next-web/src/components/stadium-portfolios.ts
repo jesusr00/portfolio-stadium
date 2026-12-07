@@ -2,6 +2,7 @@
 
 import type { Standings } from "@workspace/db/league"
 import { useEffect, useState, useSyncExternalStore } from "react"
+import { isLeaguePokemonSprite } from "@/lib/pokemon-habitat"
 
 type AssignedPortfolio = {
   id: string
@@ -44,7 +45,11 @@ function sendToViewer() {
 
 function publishStadiumPortfolios(entries: Standings["entries"]) {
   const portfolios = entries
-    .flatMap(({ id, url, media }) => (media ? [{ id, url, ...media }] : []))
+    .flatMap(({ id, url, media }) =>
+      media && isLeaguePokemonSprite(media.sprite)
+        ? [{ id, url, ...media }]
+        : []
+    )
     .sort((a, b) => a.id.localeCompare(b.id))
   const next = JSON.stringify(portfolios)
   if (next === signature) return

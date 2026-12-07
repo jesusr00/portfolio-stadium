@@ -3,6 +3,36 @@ import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js"
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js"
 
 type CompanionGesture = "attack" | "roar"
+export type CompanionControls = {
+  motions: { value: string; label: string }[]
+  perform: (value: string) => void
+}
+
+const clipNames: Record<string, string> = {
+  attack: "Atacar",
+  strike: "Atacar",
+  roar: "Rugir",
+  glad: "Alegrarse",
+  happy: "Alegrarse",
+  damage: "Recibir un golpe",
+  sleeploop: "Dormir",
+  idle: "Descansar",
+  battleidle: "Ponerse en guardia",
+  walk: "Caminar",
+  run: "Correr",
+  flywalk: "Volar",
+  flyidle: "Planear",
+  swimwalk: "Nadar",
+  swimidle: "Flotar",
+  psy: "Ataque psíquico",
+  "001jump_s": "Iniciar salto",
+  "001jump_e": "Aterrizar",
+  "001jump_l": "Saltar",
+  "001ko": "Debilitarse",
+  "001walk": "Caminar",
+  "001run": "Correr",
+  "001aidle": "Descansar",
+}
 
 function releaseModel(root: THREE.Object3D) {
   const geometries = new Set<THREE.BufferGeometry>()
@@ -68,6 +98,19 @@ type Phase = "idle" | "move" | CompanionGesture
 type Point = [number, number, number]
 type Bounds = { min: Point; max: Point; travel?: Point }
 
+const phases: Phase[] = ["idle", "move", "attack", "roar"]
+const pitch = THREE.MathUtils.degToRad(30)
+const field = {
+  restHeight: 1.7,
+  restLength: 2.8,
+  halfHeight: 1.62,
+  edgeMargin: 0.16,
+  minWalkDepth: 0.26,
+  maxWalkDepth: 0.63,
+  minWalkWidth: 0.3,
+  maxWalkWidth: 1.42,
+}
+
 function modelFraming(root: THREE.Object3D) {
   root.traverse((node) => {
     if (node instanceof THREE.Mesh) {
@@ -76,8 +119,6 @@ function modelFraming(root: THREE.Object3D) {
         node.geometry.computeVertexNormals()
     }
   })
-  // These bounds sample skinned vertices offline. Some walking clips take
-  // flight and some attacks extend several body lengths beyond the idle pose.
   let bounds: Record<Phase, Bounds> = root.userData.companion?.bounds
   if (!bounds?.move) {
     const box = new THREE.Box3().setFromObject(root, true)
@@ -85,31 +126,61 @@ function modelFraming(root: THREE.Object3D) {
     const pose = { min: box.min.toArray(), max: box.max.toArray() }
     bounds = { idle: pose, move: pose, attack: pose, roar: pose }
   }
+
+  // Normalize once in the resting pose. A leap or a spread wing needs
+  // headroom in the field, while the size of the animal stays the same.
   const { min, max } = bounds.idle
-  const baseScale = Math.min(
-    2.12 / Math.max(0.001, max[1] - min[1]),
-    4.4 / Math.max(0.001, max[0] - min[0], max[2] - min[2])
+  const restHeight = Math.max(0.001, max[1] - min[1])
+  const scale = Math.min(
+    field.restHeight / restHeight,
+    field.restLength / Math.max(0.001, max[0] - min[0], max[2] - min[2])
   )
-  function pose(phase: Phase, halfWidth: number) {
-    const b = bounds[phase]
-    const radius = Math.hypot(b.max[0] - b.min[0], b.max[2] - b.min[2]) / 2
-    const scale = Math.min(
-      baseScale,
-      2.47 / Math.max(0.001, b.max[1] - b.min[1]),
-      (halfWidth * 0.78) / Math.max(0.001, radius)
+  const offsets = {} as Record<Phase, THREE.Vector3>
+  let radius = 0
+  let above = 0
+  let below = 0
+  for (const phase of phases) {
+    const pose = bounds[phase]
+    // Some walk clips start high above the model origin. Preserve their
+    // hover and in-clip vertical motion relative to the same patch of turf.
+    const hover = THREE.MathUtils.clamp(
+      pose.min[1] - min[1],
+      0,
+      restHeight * 0.1
     )
-    const lift = THREE.MathUtils.clamp((b.min[1] - min[1]) * scale, -0.1, 0.28)
-    const offset = new THREE.Vector3(
-      (-scale * (b.min[0] + b.max[0])) / 2,
-      -scale * b.min[1] + lift,
-      (-scale * (b.min[2] + b.max[2])) / 2
+    offsets[phase] = new THREE.Vector3(
+      -(pose.min[0] + pose.max[0]) / 2,
+      -pose.min[1] + hover,
+      -(pose.min[2] + pose.max[2]) / 2
+    ).multiplyScalar(scale)
+    const reach =
+      (scale *
+        Math.hypot(pose.max[0] - pose.min[0], pose.max[2] - pose.min[2])) /
+      2
+    // Horizontal turns use the full diagonal. For the vertical camera fit, use
+    // the depth of the body so an extended tail does not pull the camera back.
+    const bodyDepth =
+      (scale * Math.max(pose.max[0] - pose.min[0], pose.max[2] - pose.min[2])) /
+      2
+    const height = scale * (pose.max[1] - pose.min[1] + hover)
+    radius = Math.max(radius, reach)
+    above = Math.max(
+      above,
+      height * Math.cos(pitch) + bodyDepth * Math.sin(pitch)
     )
-    return { scale, offset, radius: radius * scale }
+    below = Math.max(
+      below,
+      bodyDepth * Math.sin(pitch) - scale * hover * Math.cos(pitch)
+    )
   }
   return {
-    pose,
+    scale,
+    offsets,
+    radius,
+    above,
+    below,
     travel: new THREE.Vector3().fromArray(bounds.move.travel ?? [0, 0, 0]),
-    footprint: THREE.MathUtils.clamp((max[0] - min[0]) * baseScale, 0.85, 2.7),
+    footprint: THREE.MathUtils.clamp((max[0] - min[0]) * scale, 0.85, 2.7),
   }
 }
 
@@ -153,8 +224,6 @@ export async function openCompanionScene(
   host.replaceChildren(renderer.domElement)
   const scene = new THREE.Scene()
   const camera = new THREE.OrthographicCamera(-5, 5, 1.6, -1.6, 0.1, 80)
-  camera.position.set(0, 4.1, 12)
-  camera.lookAt(0, 1.03, 0)
   const palette = getComputedStyle(host)
   const sky = palette.getPropertyValue("--text").trim()
   scene.add(
@@ -224,21 +293,75 @@ export async function openCompanionScene(
     scene.add(actor)
     let phase: keyof typeof actions = "idle"
     let remaining = 0.8
-    let nextGesture: CompanionGesture = "attack"
-    let direction = Math.random() < 0.5 ? -1 : 1
-    let extent = 1
-    let elapsed = 0
-    const airborne = /fly/i.test(actions.move.getClip().name)
-    actor.rotation.y = direction * 0.55
-    let target = framing.pose("idle", camera.right)
+    let activeAction = actions.idle
+    let retreating = false
+    let travelDirection = 1
+    let nextMotion = 0
+    const mainClips = new Set(
+      Object.values(actions).map((action) => action.getClip())
+    )
+    const extraClips = gltf.animations.filter((clip) => !mainClips.has(clip))
+    const extras = new Map(
+      extraClips.map((clip) => [clip.name, animator.clipAction(clip)])
+    )
+    const motions = [
+      { value: "attack", label: "Atacar" },
+      { value: "flee", label: "Huir" },
+      { value: "roar", label: "Rugir" },
+      { value: "move", label: "Desplazarse" },
+      { value: "idle", label: "Reposar" },
+      ...extraClips.map((clip) => ({
+        value: "clip:" + clip.name,
+        label: clipNames[clip.name.split("|").pop()!] ?? clip.name,
+      })),
+    ]
+    const routine = [
+      "attack",
+      "flee",
+      "roar",
+      ...extraClips
+        .filter((clip) =>
+          ["glad", "happy", "sleeploop", "psy"].includes(clip.name)
+        )
+        .map((clip) => "clip:" + clip.name),
+    ]
 
-    function play(name: keyof typeof actions, duration: number, once = false) {
-      const previous = actions[phase]
-      const next = actions[name]
+    const extent = new THREE.Vector2()
+    let centerDepth = 0
+    let pathAngle = Math.random() < 0.5 ? 0 : Math.PI
+    const bend = THREE.MathUtils.randFloat(-0.45, 0.45)
+    const walkCycle = actions.move.getClip().duration
+    const speed = THREE.MathUtils.clamp(
+      (framing.travel.length() * framing.scale) / walkCycle || 1,
+      0.72,
+      1.55
+    )
+    let facing = Math.cos(pathAngle) * 0.55
+    actor.rotation.y = facing
+    pivot.scale.setScalar(framing.scale)
+    pivot.position.copy(framing.offsets.idle)
+
+    function placeOnPath() {
+      actor.position.set(
+        extent.x * Math.sin(pathAngle),
+        0,
+        centerDepth + extent.y * Math.sin(2 * pathAngle + bend)
+      )
+    }
+
+    function play(
+      name: Phase,
+      duration: number,
+      once = false,
+      next = actions[name],
+      rate = 1
+    ) {
+      const previous = activeAction
+      activeAction = next
+      retreating = false
       phase = name
-      target = framing.pose(name, camera.right)
       remaining = duration
-      next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1)
+      next.reset().setEffectiveTimeScale(rate).setEffectiveWeight(1)
       next.setLoop(
         once ? THREE.LoopOnce : THREE.LoopRepeat,
         once ? 1 : Infinity
@@ -247,52 +370,75 @@ export async function openCompanionScene(
       next.play()
       if (previous !== next) next.crossFadeFrom(previous, 0.16, false)
     }
-    function perform(name: CompanionGesture) {
+    function perform(value: string) {
       if (disposed || document.hidden) return
-      play(name, actions[name].getClip().duration, true)
-      if (name === "roar") onCry()
+      if (value === "flee") {
+        // Turn toward the far side and dash along the same bounded track.
+        travelDirection = Math.cos(2 * pathAngle + bend) > 0 ? -1 : 1
+        play("move", 1.4, false, actions.move, 1.65)
+        retreating = true
+      } else if (value === "attack" || value === "roar") {
+        play(value, actions[value].getClip().duration, true)
+      } else if (value === "move" || value === "idle") {
+        play(value, 2.8)
+      } else {
+        const action = extras.get(value.slice(5))
+        if (!action) return
+        play("idle", action.getClip().duration, true, action)
+      }
+      if (value === "roar") onCry()
       else stopCry()
-      nextGesture = name === "attack" ? "roar" : "attack"
     }
     function tick(now: number) {
       if (!visible || document.hidden || disposed) return
       const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.06) : 0
       lastFrame = now
-      elapsed += dt
       remaining -= dt
       if (remaining <= 0) {
         if (phase === "idle") play("move", 4 + Math.random() * 3)
-        else if (phase === "move") perform(nextGesture)
+        else if (phase === "move" && !retreating)
+          perform(routine[nextMotion++ % routine.length])
         else play("idle", 1.4 + Math.random())
       }
+      animator.update(dt)
       if (phase === "move") {
-        actor.position.x += direction * dt * 1.35
-        if (Math.abs(actor.position.x) >= extent) {
-          actor.position.x = THREE.MathUtils.clamp(
-            actor.position.x,
-            -extent,
-            extent
-          )
-          direction = actor.position.x > 0 ? -1 : 1
+        // Follow the tangent of a bounded figure eight. Both the crossing
+        // and the turns are smooth, even on a narrow mobile field.
+        const dx = extent.x * Math.cos(pathAngle)
+        const dz = 2 * extent.y * Math.cos(2 * pathAngle + bend)
+        pathAngle +=
+          (travelDirection *
+            speed *
+            dt *
+            actions.move.getEffectiveTimeScale() *
+            actions.move.getEffectiveWeight()) /
+          Math.max(0.01, Math.hypot(dx, dz))
+        placeOnPath()
+        facing = Math.atan2(dx * travelDirection, dz * travelDirection)
+      } else {
+        facing = Math.cos(pathAngle) >= 0 ? 0.48 : -0.48
+      }
+      const turn = facing - actor.rotation.y
+      actor.rotation.y +=
+        Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 5))
+
+      // Align clip origins using the mixer's own crossfade weights.
+      // Extra native gestures use the resting origin unless a measured clip contributes.
+      pivot.position.copy(framing.offsets.idle)
+      for (const name of phases) {
+        const action = actions[name]
+        if (action.isScheduled()) {
+          const weight = action.getEffectiveWeight()
+          pivot.position.addScaledVector(framing.offsets.idle, -weight)
+          pivot.position.addScaledVector(framing.offsets[name], weight)
         }
       }
-      const yaw = direction * (phase === "move" ? 1.14 : 0.46)
-      actor.rotation.y = THREE.MathUtils.damp(actor.rotation.y, yaw, 5, dt)
-      const blend = 1 - Math.exp(-dt * 12)
-      pivot.scale.setScalar(
-        THREE.MathUtils.lerp(pivot.scale.x, target.scale, blend)
-      )
-      pivot.position.lerp(target.offset, blend)
-      animator.update(dt)
-      // The path supplies the horizontal stride. Remove the baked advancement
-      // of the walking loop so it never jumps back at the end of a cycle.
-      const progress = actions.move.time / actions.move.getClip().duration
+      // Cancel the imported walking loop's travel; the path supplies it.
       stride.position
         .copy(framing.travel)
-        .multiplyScalar(-progress * actions.move.getEffectiveWeight())
-      if (airborne)
-        stride.position.y +=
-          (0.12 + 0.05 * Math.sin(elapsed * 2)) / pivot.scale.y
+        .multiplyScalar(
+          -(actions.move.time / walkCycle) * actions.move.getEffectiveWeight()
+        )
       renderer.render(scene, camera)
       frame = requestAnimationFrame(tick)
     }
@@ -300,25 +446,40 @@ export async function openCompanionScene(
       const { clientWidth: w, clientHeight: h } = host
       if (!w || !h) return
       const aspect = w / h
-      camera.top = 1.68
+      const { radius, above, below } = framing
+      const depthMargin =
+        field.minWalkDepth * Math.sin(pitch) + field.edgeMargin
+      camera.top = Math.max(
+        field.halfHeight,
+        (above + below) / 2 + depthMargin,
+        (radius + field.minWalkWidth + field.edgeMargin) / aspect
+      )
       camera.bottom = -camera.top
       camera.right = camera.top * aspect
       camera.left = -camera.right
+      const focus = THREE.MathUtils.clamp(
+        camera.top * 0.45,
+        above + depthMargin - camera.top,
+        camera.top - below - depthMargin
+      )
+      const focusY = focus / Math.cos(pitch)
+      camera.position.set(0, focusY + 12 * Math.tan(pitch), 12)
+      camera.lookAt(0, focusY, 0)
       camera.updateProjectionMatrix()
-      target = framing.pose(phase, camera.right)
-      pivot.scale.setScalar(target.scale)
-      pivot.position.copy(target.offset)
-      const reach = Math.max(
-        ...(Object.keys(actions) as Phase[]).map(
-          (name) => framing.pose(name, camera.right).radius
-        )
+      const back = Math.min(
+        field.maxWalkDepth,
+        (camera.top + focus - above - field.edgeMargin) / Math.sin(pitch)
       )
-      extent = Math.max(0.25, camera.right - reach - 0.14)
-      actor.position.x = THREE.MathUtils.clamp(
-        actor.position.x,
-        -extent,
-        extent
+      const front = Math.min(
+        field.maxWalkDepth,
+        (camera.top - focus - below - field.edgeMargin) / Math.sin(pitch)
       )
+      extent.set(
+        Math.min(field.maxWalkWidth, camera.right - radius - field.edgeMargin),
+        (front + back) / 2
+      )
+      centerDepth = (front - back) / 2
+      placeOnPath()
       renderer.setSize(w, h, false)
     }
     let visible = false
@@ -341,6 +502,7 @@ export async function openCompanionScene(
     })
     visibility.observe(host)
     document.addEventListener("visibilitychange", syncPlayback, { signal })
+    return { motions, perform } satisfies CompanionControls
   } catch (error) {
     dispose()
     throw error

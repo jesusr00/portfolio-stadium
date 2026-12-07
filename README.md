@@ -193,8 +193,8 @@ entries and restarts. The deck repeats after 249 entries.
 The first vote switches the league to ranked Pokémon, even if that vote is
 later withdrawn. The league seed draws the leader's badge from the strongest
 portion of the catalogue for its field size (the top third for three entries).
-Arceus is eligible alongside the other candidates. For two or more entries, the server
-spaces badges across the catalogue down to Pidgey in last place. Beyond 250
+The draw excludes Arceus. For two or more entries, the server
+spaces badges across the catalogue down to Pidgey in last place. Beyond 249
 entries, the additional places share Pidgey. Total stars determine rank, with
 earlier portfolio registrations winning ties. Existing installations lack
 historical signup times, so the migration freezes the former name and ID
@@ -204,12 +204,12 @@ no record of those votes and the next vote activates the new ranking.
 
 The landing page, voting page and `GET /api/standings` expose shuffled portfolios
 and their Pokémon. Totals, registration order, ranking and draw seed stay on the
-server. The 250-species order in `packages/db/src/rank-pokemon.ts` spans
-generations I–V, with 103 from Kanto, 50 from Johto, 33 from Hoenn, 34 from
+server. The 249-species order in `packages/db/src/rank-pokemon.ts` spans
+generations I–V, with 103 from Kanto, 50 from Johto, 33 from Hoenn, 33 from
 Sinnoh and 30 from Unova.
-All 250 league species have local 512 × 512 lossless Pokémon HOME portraits
+All 249 league species have local 512 × 512 lossless Pokémon HOME portraits
 and 320 × 320 animated battle sprites. Pikachu, Gengar and Charizard appear
-on the arena covers. All 250 cries ship with the app.
+on the arena covers. All 249 cries ship with the app.
 Hover or activate a species to hear its cry. Browsers that block hover audio
 until the first interaction allow activation through the same button.
 

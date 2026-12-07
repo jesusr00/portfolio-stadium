@@ -1,7 +1,3 @@
-.panel {
-  margin-block-start: calc(var(--space-3) * 2);
-}
-
 .row {
   display: flex;
   align-items: center;

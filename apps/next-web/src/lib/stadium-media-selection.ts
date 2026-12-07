@@ -1,3 +1,5 @@
+import { isPokemonHabitatImage, pokemonHabitat } from "./pokemon-habitat.ts"
+
 type Files = Record<string, [number, string]>
 
 const root = "/estadio/assets/"
@@ -34,7 +36,6 @@ const verticalPoster = root + "coliseo-3d-vertical.webp"
 const leagueMedia = /^\/estadio\/assets\/(league|cries|ranks)\//
 const companionModel = /^\/estadio\/assets\/companions\/[a-z0-9-]+\.glb$/
 const companionViewer = [
-  root + "coliseo-cesped.webp",
   root + "vendor/draco/draco_wasm_wrapper.js",
   root + "vendor/draco/draco_decoder.wasm",
 ]
@@ -52,6 +53,7 @@ export function isStadiumMedia(path: string) {
     path === verticalPoster ||
     leagueMedia.test(path) ||
     companionModel.test(path) ||
+    isPokemonHabitatImage(path) ||
     companionViewer.includes(path)
   )
 }
@@ -60,7 +62,7 @@ export function selectStadiumMedia(
   files: Files,
   assigned: readonly string[],
   vertical: boolean,
-  model?: string
+  companionSprite?: string
 ): Files {
   const background = vertical ? verticalPoster : poster
   const selected: Files = Object.fromEntries(
@@ -68,10 +70,10 @@ export function selectStadiumMedia(
       ([path]) => shared.has(path) || path === background
     )
   )
-  if (model) {
-    if (!companionModel.test(model))
-      throw new Error("Unknown companion model: " + model)
-    for (const path of [model, ...companionViewer]) {
+  if (companionSprite) {
+    const model = companionModelUrl(companionSprite)
+    const habitat = pokemonHabitat(companionSprite)
+    for (const path of [model, habitat.image, ...companionViewer]) {
       if (!Object.hasOwn(files, path))
         throw new Error("Companion media missing from manifest: " + path)
       selected[path] = files[path]

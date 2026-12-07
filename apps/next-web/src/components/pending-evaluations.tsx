@@ -1,6 +1,5 @@
 import { myRatings, pendingEvaluations } from "@workspace/db/league"
 import { PendingEvaluationList } from "./pending-evaluation-list"
-import styles from "./pending-evaluations.module.css"
 
 export async function PendingEvaluations({
   trainerId,
@@ -15,7 +14,7 @@ export async function PendingEvaluations({
 
   return (
     <section
-      className={`league-panel ${styles.panel}`}
+      className="league-panel"
       id="pendientes-de-evaluar"
       aria-labelledby="pending-evaluations-title"
     >

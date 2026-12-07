@@ -37,7 +37,7 @@ const species = `
   Uxie Mesprit Azelf Tornadus Thundurus Landorus Keldeo Meloetta Victini
   Genesect Latias Latios Celebi Jirachi Mew Deoxys Heatran Cresselia Lugia
   Ho-Oh Darkrai Regigigas Groudon Kyogre Reshiram Zekrom Kyurem Mewtwo
-  Rayquaza Palkia Dialga Giratina Arceus
+  Rayquaza Palkia Dialga Giratina
 `
   .trim()
   .split(/\s+/)
@@ -78,7 +78,7 @@ function seededOrder(candidates: readonly string[], seed: string) {
 // Pair the two shuffled halves, then append the one unpaired species.
 // The league's permanent seed keeps each slot stable as the field grows.
 function provisionalDeck(seed: string) {
-  const candidates = species.slice(0, -1)
+  const candidates = species
   const middle = Math.ceil(candidates.length / 2)
   const shuffled = seededOrder(candidates, seed)
   const lower = shuffled.filter(({ index }) => index < middle)
@@ -103,17 +103,24 @@ export function rankingPokemon(
     const deck = provisionalDeck(draw.seed)
     return registrations.map((n) => badgeMedia(deck[(n - 1) % deck.length]))
   }
-  const strongest = species.length - 1
-  const last = Math.min(registrations.length - 1, strongest)
-  // With three places the leader draws from the top third, with ten from
-  // the top tenth. Use the same draw when a different portfolio takes first.
-  const bandSize = Math.ceil(species.length / Math.max(2, last + 1))
-  const bandStart = species.length - bandSize
-  const champion =
-    bandStart + seededOrder(species.slice(bandStart), draw.seed)[0].index
+  // Keep the old 250-slot spacing and draw keys for leagues already under way.
+  // The retired slot can influence a historical draw but never supplies a badge.
+  const oldTop = species.length
+  const strongest = oldTop - 1
+  const last = Math.min(registrations.length - 1, oldTop)
+  const bandSize = Math.ceil((oldTop + 1) / Math.max(2, last + 1))
+  const bandStart = oldTop + 1 - bandSize
+  const historicalBand = [...species.slice(bandStart), "Arceus"]
+  let champion = bandStart + seededOrder(historicalBand, draw.seed)[0].index
+  if (champion === oldTop) {
+    // Choose above the previous runner-up where possible so other entrants keep their badges.
+    const runnerUp = last > 0 ? Math.round((oldTop * (last - 1)) / last) : -1
+    const start = Math.min(strongest, Math.max(bandStart, runnerUp + 1))
+    champion = start + seededOrder(species.slice(start), draw.seed)[0].index
+  }
   return registrations.map((_, rank) => {
     if (rank === 0) return badgeMedia(species[champion])
-    const spaced = Math.round((strongest * (last - rank)) / last)
+    const spaced = Math.round((oldTop * (last - rank)) / last)
     // Keep existing lower slots wherever possible, leaving room for every rank.
     const index = Math.max(0, Math.min(spaced, champion - rank))
     return badgeMedia(species[index])
