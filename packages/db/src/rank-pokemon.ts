@@ -107,7 +107,7 @@ export function rankingPokemon(
   const last = Math.min(registrations.length - 1, strongest)
   // With three places the leader draws from the top third, with ten from
   // the top tenth. Use the same draw when a different portfolio takes first.
-  const bandSize = Math.ceil(species.length / (last + 1))
+  const bandSize = Math.ceil(species.length / Math.max(2, last + 1))
   const bandStart = species.length - bandSize
   const champion =
     bandStart + seededOrder(species.slice(bandStart), draw.seed)[0].index

@@ -58,6 +58,10 @@ test("live positions preserve strength order and unique badges until all species
   assert.deepEqual(rankingPokemon([], provisional), [])
   assert.deepEqual(rankingPokemon([], live), [])
   const full = rankingPokemon(orders(250), live).map((b) => b.name)
+  const solo = { ...live, seed: "00000000-0000-4000-8000-0000000000c6" }
+  const soloLeader = rankingPokemon([1], solo)[0].name
+  assert.ok(full.indexOf(soloLeader) < full.length / 2)
+  assert.equal(soloLeader, rankingPokemon([1, 2], solo)[0].name)
   for (const count of [...orders(250), 302]) {
     const names = rankingPokemon(orders(count), live).map((b) => b.name)
     if (names.includes("Arceus")) assert.equal(names[0], "Arceus")
