@@ -102,7 +102,7 @@ test("the selected trainer warms one 3D companion, guests only warm league media
     assert.equal(companionModelUrl(pokemon(slug)[0]), model(slug))
 })
 
-test("each of the 249 league sprites resolves to a standalone model with its catalogue clips", async () => {
+test("each of the 200 league sprites resolves to a standalone model with its catalogue clips", async () => {
   const assets = new URL("../public/estadio/assets/", import.meta.url)
   const sprites = (await readdir(new URL("league/", assets))).filter(
     (name) => name.endsWith(".webp") && !name.endsWith("-still.webp")
@@ -110,7 +110,7 @@ test("each of the 249 league sprites resolves to a standalone model with its cat
   const models = (await readdir(new URL("companions/", assets)))
     .filter((name) => name.endsWith(".glb"))
     .sort()
-  assert.equal(sprites.length, 249)
+  assert.equal(sprites.length, 200)
   assert(!sprites.includes("arceus.webp"))
   assert.deepEqual(
     sprites

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { readFile, readdir } from "node:fs/promises"
 import test from "node:test"
+import { largeCompanionFrame } from "../src/lib/large-companion-frames.ts"
 import {
   isLeaguePokemonSprite,
   pokemonHabitat,
@@ -13,32 +14,45 @@ import {
 const root = "/estadio/assets/"
 const assets = new URL("../public/estadio/assets/", import.meta.url)
 const sprite = (slug) => root + "league/" + slug + ".webp"
-const biome = (type) => root + "habitats/biomes/" + type + ".webp"
+const biome = (type, size = "regular") =>
+  root +
+  "habitats/biomes/" +
+  type +
+  (size === "large" ? "-large" : "") +
+  ".webp"
+const types =
+  "bug dark dragon electric fairy fighting fire flying ghost grass ground ice normal poison psychic rock steel water".split(
+    " "
+  )
 
-test("dual-type Pokémon use the current primary type of their default form", () => {
-  for (const [slug, type, label] of [
-    ["pidgey", "normal", "Normal"],
-    ["flygon", "ground", "Tierra"],
-    ["landorus", "ground", "Tierra"],
-    ["clefairy", "fairy", "Hada"],
-    ["togekiss", "fairy", "Hada"],
-    ["articuno", "ice", "Hielo"],
-    ["tornadus", "flying", "Volador"],
-    ["nidoranf", "poison", "Veneno"],
-    ["nidoranm", "poison", "Veneno"],
-    ["ho-oh", "fire", "Fuego"],
+test("type and size follow each default form, including long and heavy species", () => {
+  for (const [slug, type, label, size] of [
+    ["pidgey", "normal", "Normal", "regular"],
+    ["flygon", "ground", "Tierra", "large"],
+    ["landorus", "ground", "Tierra", "regular"],
+    ["clefairy", "fairy", "Hada", "regular"],
+    ["togekiss", "fairy", "Hada", "regular"],
+    ["articuno", "ice", "Hielo", "regular"],
+    ["tornadus", "flying", "Volador", "regular"],
+    ["nidoranf", "poison", "Veneno", "regular"],
+    ["nidoranm", "poison", "Veneno", "regular"],
+    ["ho-oh", "fire", "Fuego", "large"],
+    ["heatran", "fire", "Fuego", "large"],
+    ["magikarp", "water", "Agua", "regular"],
+    ["kyogre", "water", "Agua", "large"],
   ]) {
     assert.deepEqual(
       pokemonHabitat(sprite(slug)),
-      { type, label, image: biome(type) },
+      { type, label, size, image: biome(type, size) },
       slug
     )
   }
 })
 
-test("a stale or invalid sprite has a safe habitat and is excluded from the active catalogue", () => {
+test("a retired or invalid sprite has a safe fallback and cannot be assigned", () => {
   for (const path of [
     sprite("arceus"),
+    sprite("pidgeotto"),
     sprite("missing"),
     "../outside.webp",
     "",
@@ -47,86 +61,89 @@ test("a stale or invalid sprite has a safe habitat and is excluded from the acti
     assert.deepEqual(pokemonHabitat(path), {
       type: "normal",
       label: "Normal",
+      size: "regular",
       image: biome("normal"),
     })
   }
 })
 
-test("every league sprite resolves to its primary habitat, covering the 18 types", async () => {
-  const images = await readdir(new URL("league/", assets))
-  const counts = {}
-  for (const file of images.filter(
+test("all 200 active models resolve to a habitat across the 18 primary types", async () => {
+  const sprites = (await readdir(new URL("league/", assets))).filter(
     (file) => file.endsWith(".webp") && !file.endsWith("-still.webp")
-  )) {
+  )
+  assert.equal(sprites.length, 200)
+  const seenTypes = new Set()
+  const sizeCounts = { regular: 0, large: 0 }
+  for (const file of sprites) {
     const path = root + "league/" + file
-    assert.ok(isLeaguePokemonSprite(path), file)
-    const { type } = pokemonHabitat(path)
-    counts[type] = (counts[type] ?? 0) + 1
+    assert(isLeaguePokemonSprite(path), file)
+    const { type, size, image } = pokemonHabitat(path)
+    assert.equal(image, biome(type, size))
+    const frame = largeCompanionFrame(
+      path.replace("/league/", "/companions/").replace(/\.webp$/, ".glb")
+    )
+    if (size === "large") {
+      assert.ok(
+        frame && frame.radius > 0 && frame.above > 0 && frame.below >= 0,
+        file
+      )
+      const [left, top, right, bottom] = frame.portrait
+      assert.ok(
+        left >= 0 &&
+          top >= 0 &&
+          right <= 1 &&
+          bottom <= 1 &&
+          left < right &&
+          top < bottom,
+        file
+      )
+    } else assert.equal(frame, undefined, file)
+    seenTypes.add(type)
+    sizeCounts[size]++
   }
-  assert.deepEqual(counts, {
-    bug: 12,
-    dark: 10,
-    dragon: 13,
-    electric: 17,
-    fairy: 6,
-    fighting: 7,
-    fire: 25,
-    flying: 1,
-    ghost: 5,
-    grass: 26,
-    ground: 8,
-    ice: 3,
-    normal: 30,
-    poison: 7,
-    psychic: 17,
-    rock: 10,
-    steel: 6,
-    water: 46,
-  })
+  assert.deepEqual([...seenTypes].sort(), types)
+  assert.deepEqual(sizeCounts, { regular: 164, large: 36 })
 })
 
-test("every habitat is packaged as a WebP and available to the media worker", async () => {
-  const types =
-    "bug dark dragon electric fairy fighting fire flying ghost grass ground ice normal poison psychic rock steel water".split(
-      " "
-    )
+test("all 36 habitat illustrations are distinct WebP assets accepted by the media worker", async () => {
   for (const type of types) {
-    assert.ok(isStadiumMedia(biome(type)), type)
-    const bytes = await readFile(
-      new URL("habitats/biomes/" + type + ".webp", assets)
-    )
-    assert.equal(bytes.toString("ascii", 0, 4), "RIFF", type)
-    assert.equal(bytes.toString("ascii", 8, 12), "WEBP", type)
+    const images = []
+    for (const size of ["regular", "large"]) {
+      const path = biome(type, size)
+      assert(isStadiumMedia(path), path)
+      const bytes = await readFile(new URL(path.slice(root.length), assets))
+      assert.equal(bytes.toString("ascii", 0, 4), "RIFF", path)
+      assert.equal(bytes.toString("ascii", 8, 12), "WEBP", path)
+      images.push(bytes)
+    }
+    assert(!images[0].equals(images[1]), type)
   }
   assert.equal(isStadiumMedia(biome("unknown")), false)
   assert.equal(isStadiumMedia(root + "coliseo-cesped.webp"), false)
 })
 
-test("each reassignment selects its own biome while spectators prepare none", () => {
-  const roster = [sprite("flygon"), sprite("articuno")]
+test("only the current trainer’s habitat is warmed, even between sizes of the same type", () => {
+  const slugs = ["magikarp", "kyogre", "flygon"]
+  const roster = slugs.map(sprite)
   const files = Object.fromEntries(
     [
       ...roster,
-      root + "coliseo-cesped.webp",
       root + "vendor/draco/draco_decoder.wasm",
       root + "vendor/draco/draco_wasm_wrapper.js",
-      root + "companions/flygon.glb",
-      root + "companions/articuno.glb",
-      biome("ground"),
-      biome("ice"),
-      biome("grass"),
+      ...slugs.map((slug) => root + "companions/" + slug + ".glb"),
+      ...types.flatMap((type) => [biome(type), biome(type, "large")]),
     ].map((path) => [path, [100, "hash"]])
   )
-  for (const [companion, backgrounds] of [
-    [roster[0], [biome("ground")]],
-    [roster[1], [biome("ice")]],
+  for (const [companion, expected] of [
+    [roster[0], [biome("water")]],
+    [roster[1], [biome("water", "large")]],
+    [roster[2], [biome("ground", "large")]],
     [undefined, []],
   ]) {
     const selected = selectStadiumMedia(files, roster, false, companion)
     assert.deepEqual(
       Object.keys(selected).filter((path) => path.includes("/biomes/")),
-      backgrounds
+      expected
     )
-    assert.equal(Object.hasOwn(selected, root + "coliseo-cesped.webp"), false)
   }
 })

@@ -1,7 +1,12 @@
 "use client"
 
 import Image from "next/image"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
+import {
+  largeCompanionFrame,
+  type LargeCompanionFrame,
+} from "../lib/large-companion-frames"
+import type { pokemonHabitat } from "@/lib/pokemon-habitat"
 import { getStadiumMotion, useAnimationsPaused } from "./motion-preference"
 import type { CompanionControls } from "./companion-scene"
 import { companionCry } from "./companion-cry"
@@ -18,8 +23,20 @@ type Pokemon = {
 
 type BannerProps = {
   pokemon: Pokemon
-  habitat: { label: string; image: string }
+  habitat: ReturnType<typeof pokemonHabitat>
   intro: string
+}
+
+// League portraits sit on square transparent canvases. Size the visible
+// silhouette so a broad swimmer and an upright giant both fit the same stage.
+function largePortraitStyle({ portrait }: LargeCompanionFrame) {
+  const [left, top, right, bottom] = portrait
+  return {
+    "--portrait-scale-x": 1 / (right - left),
+    "--portrait-scale-y": 1 / (bottom - top),
+    "--portrait-center-x": `${-50 * (left + right)}%`,
+    "--portrait-center-y": `${-50 * (top + bottom)}%`,
+  } as CSSProperties
 }
 
 function Companion({
@@ -30,6 +47,9 @@ function Companion({
 }: BannerProps & { paused: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   const [controls, setControls] = useState<CompanionControls | null>(null)
+  const large = habitat.size === "large"
+  const water = habitat.type === "water"
+  const frame = large ? largeCompanionFrame(pokemon.model) : undefined
 
   useEffect(() => {
     const layer = host.current
@@ -63,7 +83,14 @@ function Companion({
       motion.removeEventListener("change", startWhenPlaying)
       void import("./companion-scene")
         .then(({ openCompanionScene }) =>
-          openCompanionScene(layer, pokemon.model, signal, cry.play, cry.stop)
+          openCompanionScene(
+            layer,
+            pokemon.model,
+            { large, water, frame },
+            signal,
+            cry.play,
+            cry.stop
+          )
         )
         .then((scene) => {
           if (!signal.aborted) setControls(scene)
@@ -78,7 +105,7 @@ function Companion({
       sound.disconnect()
       controller.abort()
     }
-  }, [pokemon.model, pokemon.cry])
+  }, [pokemon.model, pokemon.cry, large, water, frame])
 
   return (
     <header className={styles.hero}>
@@ -98,6 +125,7 @@ function Companion({
       </div>
       <div
         className={styles.court}
+        data-size={habitat.size}
         style={{ backgroundImage: `url("${habitat.image}")` }}
         role="img"
         aria-label={`${pokemon.name} en su hábitat de tipo ${habitat.label}`}
@@ -110,6 +138,7 @@ function Companion({
               width={256}
               height={256}
               unoptimized
+              style={frame ? largePortraitStyle(frame) : undefined}
             />
           </div>
         )}

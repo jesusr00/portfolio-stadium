@@ -1,7 +1,6 @@
 "use client"
 
 import Image from "next/image"
-import Link from "next/link"
 import {
   startTransition,
   useActionState,
@@ -159,36 +158,37 @@ export function PortfolioEditor({
             onError={draftPreview ? () => setDraftPreview(null) : undefined}
           />
         )}
+        {(entry || !closed) && (
+          <div className="panel-actions portfolio-actions">
+            {entry && (
+              <a
+                className="primary"
+                href={entry.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Abrir mi porfolio <span aria-hidden="true">↗</span>
+              </a>
+            )}
+            {!closed && (
+              <button
+                className={entry ? "secondary" : "primary"}
+                type="submit"
+                disabled={pending}
+              >
+                {pending
+                  ? "Guardando…"
+                  : entry
+                    ? "Guardar cambios"
+                    : "Guardar porfolio"}
+              </button>
+            )}
+          </div>
+        )}
         {saved && !dirty && !error && (
           <p className="notice" role="status">
             Tu porfolio está guardado en la liga.
           </p>
-        )}
-        <div className="panel-actions">
-          {!closed && (
-            <button className="primary" type="submit" disabled={pending}>
-              {pending
-                ? "Guardando…"
-                : entry
-                  ? "Guardar cambios"
-                  : "Guardar porfolio"}
-            </button>
-          )}
-          {entry && (
-            <a
-              className="inline-link"
-              href={entry.url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Abrir mi porfolio ↗
-            </a>
-          )}
-        </div>
-        {entry && (
-          <Link className="inline-link" href="/vote">
-            Ver los porfolios de la liga →
-          </Link>
         )}
       </form>
     </section>

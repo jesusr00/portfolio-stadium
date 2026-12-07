@@ -74,6 +74,24 @@
   object-position: center bottom;
 }
 
+.court[data-size="large"] .fallback {
+  container-type: size;
+}
+
+.court[data-size="large"] .fallback img {
+  inset: 50% auto auto 50%;
+  width: min(
+    calc(76cqw * var(--portrait-scale-x, 1)),
+    calc(82cqh * var(--portrait-scale-y, 1))
+  );
+  height: auto;
+  max-width: none;
+  transform: translate(
+    var(--portrait-center-x, -50%),
+    var(--portrait-center-y, -50%)
+  );
+}
+
 .hero .intro {
   color: var(--soft);
   line-height: 1.45;

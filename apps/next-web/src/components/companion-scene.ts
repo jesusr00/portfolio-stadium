@@ -1,6 +1,7 @@
 import * as THREE from "three"
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js"
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js"
+import type { LargeCompanionFrame } from "../lib/large-companion-frames"
 import { getStadiumMotion } from "./motion-preference"
 
 type CompanionGesture = "attack" | "roar"
@@ -95,13 +96,34 @@ function companionActions(gltf: GLTF, mixer: THREE.AnimationMixer) {
   }
 }
 
+function removeExtraTravel(clip: THREE.AnimationClip) {
+  // A native swim/walk gesture can travel several body lengths. Leave its
+  // stroke and stride intact while holding its root on the companion's path.
+  if (!/(?:walk|run)$/i.test(clip.name)) return
+  const root = clip.tracks.find(
+    (track) => track.name.toLowerCase() === "origin.position"
+  )
+  if (!root || root.times.length < 2) return
+  const last = root.times.length - 1
+  const duration = root.times[last] - root.times[0]
+  if (!duration) return
+  const travel = new THREE.Vector3()
+    .fromArray(root.values, last * 3)
+    .sub(new THREE.Vector3().fromArray(root.values))
+  for (let i = 1; i <= last; i++) {
+    const progress = (root.times[i] - root.times[0]) / duration
+    root.values[i * 3] -= travel.x * progress
+    root.values[i * 3 + 1] -= travel.y * progress
+    root.values[i * 3 + 2] -= travel.z * progress
+  }
+}
+
 type Phase = "idle" | "move" | CompanionGesture
 type Point = [number, number, number]
 type Bounds = { min: Point; max: Point; travel?: Point }
 
 const phases: Phase[] = ["idle", "move", "attack", "roar"]
-const pitch = THREE.MathUtils.degToRad(30)
-const field = {
+const regularField = {
   restHeight: 1.7,
   restLength: 2.8,
   halfHeight: 1.62,
@@ -112,7 +134,22 @@ const field = {
   maxWalkWidth: 1.15,
 }
 
-function modelFraming(root: THREE.Object3D) {
+const largeField = {
+  ...regularField,
+  restHeight: 3.1,
+  restLength: 5.8,
+  edgeMargin: 0.12,
+  minWalkDepth: 0.12,
+  maxWalkDepth: 0.33,
+  minWalkWidth: 0.16,
+}
+
+function modelFraming(
+  root: THREE.Object3D,
+  field: typeof regularField,
+  pitch: number,
+  swimming: boolean
+) {
   root.traverse((node) => {
     if (node instanceof THREE.Mesh) {
       node.frustumCulled = false
@@ -151,7 +188,7 @@ function modelFraming(root: THREE.Object3D) {
     )
     offsets[phase] = new THREE.Vector3(
       -(pose.min[0] + pose.max[0]) / 2,
-      -pose.min[1] + hover,
+      swimming ? -(pose.min[1] + pose.max[1]) / 2 : -pose.min[1] + hover,
       -(pose.min[2] + pose.max[2]) / 2
     ).multiplyScalar(scale)
     const reach =
@@ -163,15 +200,13 @@ function modelFraming(root: THREE.Object3D) {
     const bodyDepth =
       (scale * Math.max(pose.max[0] - pose.min[0], pose.max[2] - pose.min[2])) /
       2
-    const height = scale * (pose.max[1] - pose.min[1] + hover)
+    const top = scale * pose.max[1] + offsets[phase].y
+    const bottom = scale * pose.min[1] + offsets[phase].y
     radius = Math.max(radius, reach)
-    above = Math.max(
-      above,
-      height * Math.cos(pitch) + bodyDepth * Math.sin(pitch)
-    )
+    above = Math.max(above, top * Math.cos(pitch) + bodyDepth * Math.sin(pitch))
     below = Math.max(
       below,
-      bodyDepth * Math.sin(pitch) - scale * hover * Math.cos(pitch)
+      bodyDepth * Math.sin(pitch) - bottom * Math.cos(pitch)
     )
   }
   return {
@@ -182,6 +217,62 @@ function modelFraming(root: THREE.Object3D) {
     below,
     travel: new THREE.Vector3().fromArray(bounds.move.travel ?? [0, 0, 0]),
     footprint: THREE.MathUtils.clamp((max[0] - min[0]) * scale, 0.85, 2.7),
+  }
+}
+
+// A few clips send the body far from its origin or unfurl a long tail during
+// a blend. Keep their fixed zoom and translate only the part of a pose that
+// would cross an edge. All probes share the skeleton already used for drawing.
+function followPose(
+  stage: THREE.Group,
+  root: THREE.Object3D,
+  camera: THREE.OrthographicCamera,
+  pitch: number,
+  margin: number
+) {
+  const probes: { mesh: THREE.Mesh; count: number; step: number }[] = []
+  root.traverseVisible((mesh) => {
+    if (!(mesh instanceof THREE.Mesh)) return
+    const count = mesh.geometry.getAttribute("position").count
+    probes.push({ mesh, count, step: Math.max(1, Math.floor(count / 180)) })
+  })
+  const view = new THREE.Matrix4()
+  const transform = new THREE.Matrix4()
+  const point = new THREE.Vector3()
+  return () => {
+    stage.position.set(0, 0, 0)
+    stage.updateMatrixWorld(true)
+    camera.updateMatrixWorld()
+    view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    let left = Infinity,
+      bottom = Infinity,
+      right = -Infinity,
+      top = -Infinity
+    for (const { mesh, count, step } of probes) {
+      transform.multiplyMatrices(view, mesh.matrixWorld)
+      for (let i = 0; i < count; i += step) {
+        mesh.getVertexPosition(i, point).applyMatrix4(transform)
+        left = Math.min(left, point.x)
+        right = Math.max(right, point.x)
+        bottom = Math.min(bottom, point.y)
+        top = Math.max(top, point.y)
+      }
+    }
+    const dx = THREE.MathUtils.clamp(
+      0,
+      -1 + margin / camera.right - left,
+      1 - margin / camera.right - right
+    )
+    const dy = THREE.MathUtils.clamp(
+      0,
+      -1 + margin / camera.top - bottom,
+      1 - margin / camera.top - top
+    )
+    stage.position.set(
+      dx * camera.right,
+      (dy * camera.top) / Math.cos(pitch),
+      0
+    )
   }
 }
 
@@ -208,6 +299,11 @@ function floorShadow(cssColor: string) {
 export async function openCompanionScene(
   host: HTMLElement,
   modelUrl: string,
+  {
+    large,
+    water,
+    frame: measured,
+  }: { large: boolean; water: boolean; frame?: LargeCompanionFrame },
   signal: AbortSignal,
   onCry: () => void,
   stopCry: () => void
@@ -282,16 +378,39 @@ export async function openCompanionScene(
     actions.idle.play()
     animator.update(0)
     root.updateMatrixWorld(true)
-    const framing = modelFraming(root)
+    const swimming =
+      large && water && actions.move.getClip().name.startsWith("swim")
+    const field = large ? largeField : regularField
+    const pitch = THREE.MathUtils.degToRad(swimming ? 13 : large ? 19 : 30)
+    const framing = modelFraming(root, field, pitch, swimming)
+    const envelope = measured
+      ? {
+          radius: measured.radius * framing.scale,
+          above: measured.above * framing.scale,
+          below: measured.below * framing.scale,
+        }
+      : framing
     const pivot = new THREE.Group()
     const stride = new THREE.Group()
     stride.add(root)
     pivot.add(stride)
     const actor = new THREE.Group()
-    const shadow = floorShadow(palette.getPropertyValue("--bg").trim())
-    shadow.scale.set(framing.footprint, framing.footprint * 0.85, 1)
-    actor.add(pivot, shadow)
-    scene.add(actor)
+    actor.add(pivot)
+    if (!swimming) {
+      const shadow = floorShadow(palette.getPropertyValue("--bg").trim())
+      shadow.scale.set(framing.footprint, framing.footprint * 0.85, 1)
+      actor.add(shadow)
+    }
+    const stage = new THREE.Group()
+    stage.add(actor)
+    scene.add(stage)
+    const follow = measured?.follow
+      ? followPose(stage, root, camera, pitch, field.edgeMargin)
+      : undefined
+    function render() {
+      follow?.()
+      renderer.render(scene, camera)
+    }
     let phase: keyof typeof actions = "idle"
     let remaining = 0.8
     let activeAction = actions.idle
@@ -302,6 +421,7 @@ export async function openCompanionScene(
       Object.values(actions).map((action) => action.getClip())
     )
     const extraClips = gltf.animations.filter((clip) => !mainClips.has(clip))
+    if (large) extraClips.forEach(removeExtraTravel)
     const extras = new Map(
       extraClips.map((clip) => [clip.name, animator.clipAction(clip)])
     )
@@ -471,14 +591,14 @@ export async function openCompanionScene(
         .multiplyScalar(
           -(actions.move.time / walkCycle) * actions.move.getEffectiveWeight()
         )
-      renderer.render(scene, camera)
+      render()
       frame = requestAnimationFrame(tick)
     }
     function fit() {
       const { clientWidth: w, clientHeight: h } = host
       if (!w || !h) return
       const aspect = w / h
-      const { radius, above, below } = framing
+      const { radius, above, below } = envelope
       const depthMargin =
         field.minWalkDepth * Math.sin(pitch) + field.edgeMargin
       camera.top = Math.max(
@@ -490,7 +610,7 @@ export async function openCompanionScene(
       camera.right = camera.top * aspect
       camera.left = -camera.right
       const focus = THREE.MathUtils.clamp(
-        camera.top * 0.45,
+        swimming ? 0 : camera.top * 0.45,
         above + depthMargin - camera.top,
         camera.top - below - depthMargin
       )
@@ -513,7 +633,7 @@ export async function openCompanionScene(
       centerDepth = (front - back) / 2
       placeOnPath()
       renderer.setSize(w, h, false)
-      renderer.render(scene, camera)
+      render()
     }
     const motion = getStadiumMotion()
     let visible = false
@@ -529,7 +649,7 @@ export async function openCompanionScene(
     resize.observe(host)
     fit()
     animator.update(0)
-    renderer.render(scene, camera)
+    render()
     visibility = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting
       syncPlayback()
