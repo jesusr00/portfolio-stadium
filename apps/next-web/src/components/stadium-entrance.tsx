@@ -258,7 +258,7 @@ function subscribeToViewer(notify: () => void) {
 }
 
 function viewerProgress() {
-  const state = stadiumViewer()?.contentDocument?.documentElement.dataset
+  const state = stadiumViewer()?.contentDocument?.documentElement?.dataset
   if (state?.stadiumReady === "true") return 100
   if (state?.stadiumReady === "error") return -1
   return Math.min(99, Number(state?.stadiumProgress) || 0)
