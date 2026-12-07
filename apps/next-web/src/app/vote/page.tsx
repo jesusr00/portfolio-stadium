@@ -1,4 +1,5 @@
 import { myRatings, standings } from "@workspace/db/league"
+import { seenNews } from "@workspace/db/portfolio-news"
 import { ArenaPage } from "@/components/arena-page"
 import { LeagueStandings } from "@/components/standings"
 import { requireTrainer } from "@/lib/session"
@@ -7,9 +8,10 @@ export const metadata = { title: "Votación" }
 
 export default async function VotingPage() {
   const trainer = await requireTrainer("/vote")
-  const [initial, ratings] = await Promise.all([
+  const [initial, ratings, seen] = await Promise.all([
     standings(),
     myRatings(trainer.id),
+    seenNews(trainer.id),
   ])
   return (
     <ArenaPage
@@ -26,6 +28,7 @@ export default async function VotingPage() {
         organizer={false}
         viewerId={trainer.id}
         initialRatings={ratings}
+        initialSeenNews={seen}
       />
     </ArenaPage>
   )

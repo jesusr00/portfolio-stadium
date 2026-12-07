@@ -237,6 +237,7 @@ test(
                 "id",
                 "media",
                 "name",
+                "news",
                 "pokemon",
                 "previewVersion",
                 "url",

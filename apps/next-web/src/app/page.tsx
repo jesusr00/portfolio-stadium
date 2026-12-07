@@ -1,4 +1,5 @@
 import { standings, isOrganizer, myRatings } from "@workspace/db/league"
+import { seenNews } from "@workspace/db/portfolio-news"
 import { LeagueStandings } from "@/components/standings"
 import { StadiumSpeciesCount } from "@/components/stadium-portfolios"
 import Script from "next/script"
@@ -62,10 +63,11 @@ const questions = [
 
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const trainer = await currentTrainer()
-  const [initial, organizer, ratings] = await Promise.all([
+  const [initial, organizer, ratings, seen] = await Promise.all([
     standings(),
     trainer ? isOrganizer(trainer.id) : false,
     trainer ? myRatings(trainer.id) : [],
+    trainer ? seenNews(trainer.id) : [],
   ])
   const { error } = await searchParams
   return (
@@ -156,6 +158,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         organizer={organizer}
         viewerId={trainer?.id}
         initialRatings={ratings}
+        initialSeenNews={seen}
       />
       <section className="arena-section wrap" aria-labelledby="arena-title">
         <div className="section-head">

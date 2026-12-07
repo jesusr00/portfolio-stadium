@@ -335,6 +335,10 @@ footer > .league-footer > span {
   gap: 22px;
   align-items: start;
 }
+.league-stack {
+  display: grid;
+  gap: 22px;
+}
 .entry-list {
   list-style: none;
   padding: 0;
@@ -656,6 +660,84 @@ footer > .league-footer > span {
   margin-top: 0.3rem;
   font-size: 0.85rem;
   font-weight: 500;
+}
+.news-badge {
+  position: relative;
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  padding: var(--space-1) var(--space-3);
+  background: var(--yellow);
+  color: var(--bg);
+  font: 700 0.75rem / 1.4 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+/* Keeps the small pill a comfortable touch target. */
+.news-badge::before {
+  content: "";
+  position: absolute;
+  inset: calc((var(--target-size) - 100%) / -2) 0;
+  min-block-size: var(--target-size);
+}
+.news-badge:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 3px;
+}
+.news-popup {
+  max-inline-size: min(20rem, calc(100vw - 2 * var(--space-3)));
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: var(--space-3);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
+  transition:
+    opacity var(--motion-enter) var(--ease-out),
+    transform var(--motion-enter) var(--ease-out);
+}
+.news-popup[data-starting-style],
+.news-popup[data-ending-style] {
+  opacity: 0;
+  transform: translateY(var(--space-1));
+}
+.news-popup-arrow {
+  width: var(--space-3);
+  height: var(--space-2);
+  background: var(--line);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.news-popup-arrow[data-side="top"] {
+  top: 100%;
+}
+.news-popup-arrow[data-side="bottom"] {
+  bottom: 100%;
+  rotate: 180deg;
+}
+.news-popup-title {
+  margin: 0 0 var(--space-1);
+  color: var(--yellow);
+  font: 700 0.75rem / 1.4 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.news-popup-body {
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.news-current {
+  margin: var(--space-3) 0 0;
+  border-inline-start: 3px solid var(--yellow);
+  padding-inline-start: var(--space-3);
+  white-space: pre-line;
+}
+@media (prefers-reduced-motion: reduce) {
+  .news-popup {
+    transition: none;
+  }
 }
 .rank-vote-action {
   display: grid;

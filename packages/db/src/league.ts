@@ -7,6 +7,7 @@ import {
   pokemonDraw,
   ratings,
   feedback,
+  portfolioNews,
   portfolios,
   trainers,
 } from "./schema.ts"
@@ -31,7 +32,7 @@ type Transaction = Parameters<
   Parameters<ReturnType<typeof getDb>["transaction"]>[0]
 >[0]
 
-async function whileOpen<T>(write: (tx: Transaction) => Promise<T>) {
+export async function whileOpen<T>(write: (tx: Transaction) => Promise<T>) {
   return getDb().transaction(async (tx) => {
     const [state] = await tx
       .select()
@@ -226,11 +227,19 @@ export async function standings() {
             order by ${total} desc, ${portfolios.registrationOrder}
           ) - 1)::int`,
           registration: portfolios.registrationOrder,
+          newsId: portfolioNews.id,
+          newsBody: portfolioNews.body,
         })
         .from(portfolios)
         .innerJoin(trainers, eq(trainers.id, portfolios.ownerId))
         .leftJoin(ratings, eq(ratings.recipientId, portfolios.ownerId))
-        .groupBy(portfolios.ownerId, trainers.name, sql`${portfolios}.xmin`)
+        .leftJoin(portfolioNews, eq(portfolioNews.ownerId, portfolios.ownerId))
+        .groupBy(
+          portfolios.ownerId,
+          trainers.name,
+          sql`${portfolios}.xmin`,
+          portfolioNews.ownerId
+        )
         .orderBy(sql`random()`)
       const roster = rankingPokemon(
         [...rows]
@@ -239,7 +248,16 @@ export async function standings() {
         draw
       )
       const entries = rows.map(
-        ({ id, name, url, hasPreview, previewVersion, speciesIndex }) => {
+        ({
+          id,
+          name,
+          url,
+          hasPreview,
+          previewVersion,
+          speciesIndex,
+          newsId,
+          newsBody,
+        }) => {
           const media = roster[speciesIndex]
           return {
             id,
@@ -249,6 +267,7 @@ export async function standings() {
             previewVersion,
             pokemon: media?.name ?? null,
             media,
+            news: newsId && newsBody ? { id: newsId, body: newsBody } : null,
           }
         }
       )
