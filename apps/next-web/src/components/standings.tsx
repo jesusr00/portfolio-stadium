@@ -28,14 +28,12 @@ export function LeagueStandings({
   organizer,
   viewerId,
   initialRatings,
-  initialSeenNews,
 }: {
   initial: Standings
   liveEntryLimit?: number
   organizer: boolean
   viewerId?: string
   initialRatings: { recipientId: string; stars: number }[]
-  initialSeenNews: string[]
 }) {
   const router = useRouter()
   const [snapshot, setSnapshot] = useState(initial)
@@ -46,7 +44,8 @@ export function LeagueStandings({
   const paused = useAnimationsPaused()
   const [audioError, setAudioError] = useState(false)
   const [ratings, setRatings] = useState(initialRatings)
-  const [seenNews, setSeenNews] = useState(initialSeenNews)
+  // Notes opened here stay hidden while the server records the view.
+  const [openedNews, setOpenedNews] = useState<string[]>([])
   const [editing, setEditing] = useState<string | null>(null)
   const [voteError, setVoteError] = useState("")
   const activeEntry = snapshot.entries.find((entry) => entry.id === editing)
@@ -131,10 +130,10 @@ export function LeagueStandings({
     })
   }
 
-  function markNewsSeen(newsId: string) {
-    setSeenNews((current) => [...current, newsId])
-    void markPortfolioNewsSeen(newsId).catch(() =>
-      setSeenNews((current) => current.filter((id) => id !== newsId))
+  function markNewsSeen(ownerId: string, newsId: string) {
+    setOpenedNews((current) => [...current, newsId])
+    void markPortfolioNewsSeen(ownerId).catch(() =>
+      setOpenedNews((current) => current.filter((id) => id !== newsId))
     )
   }
 
@@ -240,10 +239,7 @@ export function LeagueStandings({
                 const canVote =
                   viewerId && viewerId !== entry.id && !snapshot.closed
                 const news =
-                  viewerId &&
-                  viewerId !== entry.id &&
-                  entry.news &&
-                  !seenNews.includes(entry.news.id)
+                  entry.news && !openedNews.includes(entry.news.id)
                     ? entry.news
                     : null
                 return (
@@ -289,7 +285,9 @@ export function LeagueStandings({
                           entry={entry}
                           isOwn={viewerId === entry.id}
                           onOpen={
-                            news ? () => markNewsSeen(news.id) : undefined
+                            news
+                              ? () => markNewsSeen(entry.id, news.id)
+                              : undefined
                           }
                         />
                         {news && (

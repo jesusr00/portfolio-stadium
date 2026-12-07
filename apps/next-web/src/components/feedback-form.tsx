@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useState } from "react"
 import { sendFeedback, updateComment } from "@/app/actions"
+import { markPortfolioNewsSeen } from "@/app/portfolio-news-actions"
 
 type Entry = { id: string; name: string; url: string }
 
@@ -82,6 +83,10 @@ function FeedbackFields({
           href={entry.url}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => void markPortfolioNewsSeen(entry.id)}
+          onAuxClick={(event) => {
+            if (event.button === 1) void markPortfolioNewsSeen(entry.id)
+          }}
         >
           Visitar el porfolio de {entry.name} ↗
         </a>

@@ -117,7 +117,7 @@ export async function saveRating(form: FormData) {
     : "invalid"
   if (result === "saved") revalidatePath("/my-portfolio")
   const [snapshot, ratings] = await Promise.all([
-    standings(),
+    standings(trainer.id),
     myRatings(trainer.id),
   ])
   return { result, snapshot, ratings }

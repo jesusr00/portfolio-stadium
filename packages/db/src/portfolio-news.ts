@@ -18,7 +18,8 @@ export async function publishNews(ownerId: string, body: string) {
       .select({ id: portfolios.ownerId })
       .from(portfolios)
       .where(eq(portfolios.ownerId, ownerId))
-      .for("key share")
+      // Serializes publishes per owner so the replace below cannot race.
+      .for("no key update")
     if (!portfolio) return "missing" as const
     // Replacing the row cascades to its views, so everyone sees the notice again.
     await tx.delete(portfolioNews).where(eq(portfolioNews.ownerId, ownerId))
@@ -28,8 +29,9 @@ export async function publishNews(ownerId: string, body: string) {
   })
 }
 
-export async function markNewsSeen(viewerId: string, newsId: string) {
-  // An outdated id matches no news, so it is ignored.
+export async function markNewsSeen(viewerId: string, ownerId: string) {
+  // Records a view of the owner's current note, if any. The lock waits for a
+  // republish in progress, so a replaced note is skipped instead of failing.
   await getDb()
     .insert(newsViews)
     .select(
@@ -39,15 +41,8 @@ export async function markNewsSeen(viewerId: string, newsId: string) {
           newsId: portfolioNews.id,
         })
         .from(portfolioNews)
-        .where(eq(portfolioNews.id, newsId))
+        .where(eq(portfolioNews.ownerId, ownerId))
+        .for("key share")
     )
     .onConflictDoNothing()
-}
-
-export async function seenNews(viewerId: string) {
-  const rows = await getDb()
-    .select({ newsId: newsViews.newsId })
-    .from(newsViews)
-    .where(eq(newsViews.viewerId, viewerId))
-  return rows.map((row) => row.newsId)
 }

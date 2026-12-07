@@ -11,13 +11,13 @@ import {
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
-import { setTimeout as delay } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
 import { drizzle } from "drizzle-orm/node-postgres"
 import { migrate } from "drizzle-orm/node-postgres/migrator"
 import pg from "pg"
 import { putPortfolio, ratePortfolio, standings } from "../src/league.ts"
 import { getDb } from "../src/index.ts"
+import { waitForBlockedQuery } from "./wait-for-lock.mjs"
 
 const adminUrl = process.env.STADIUM_TEST_POSTGRES_URL
 const migrations = fileURLToPath(new URL("../drizzle/", import.meta.url))
@@ -33,19 +33,6 @@ async function legacyMigrations(folder) {
   for (const { tag } of journal.entries) {
     await copyFile(join(migrations, tag + ".sql"), join(folder, tag + ".sql"))
   }
-}
-
-async function waitForBlockedQuery(pool, fragment) {
-  const deadline = Date.now() + 5000
-  while (Date.now() < deadline) {
-    const { rowCount } = await pool.query(
-      "select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and query ilike $1",
-      ["%" + fragment + "%"]
-    )
-    if (rowCount) return
-    await delay(20)
-  }
-  assert.fail("Expected a blocked query: " + fragment)
 }
 
 async function upgradeDuringClose(pool, db) {

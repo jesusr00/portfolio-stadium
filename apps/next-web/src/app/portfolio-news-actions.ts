@@ -37,8 +37,8 @@ export async function publishPortfolioNews(
   }
 }
 
-export async function markPortfolioNewsSeen(newsId: string) {
+export async function markPortfolioNewsSeen(ownerId: string) {
   const trainer = await currentTrainer()
-  if (trainer && uuidPattern.test(newsId))
-    await markNewsSeen(trainer.id, newsId.toLowerCase())
+  if (trainer && uuidPattern.test(ownerId))
+    await markNewsSeen(trainer.id, ownerId.toLowerCase())
 }

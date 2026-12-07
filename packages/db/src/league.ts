@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm"
+import { and, asc, desc, eq, isNull, ne, notExists, sql } from "drizzle-orm"
 
 import { rankingPokemon } from "./rank-pokemon.ts"
 import { getDb } from "./index.ts"
@@ -7,6 +7,7 @@ import {
   pokemonDraw,
   ratings,
   feedback,
+  newsViews,
   portfolioNews,
   portfolios,
   trainers,
@@ -203,7 +204,8 @@ export async function ratePortfolio(
   })
 }
 
-export async function standings() {
+// News is only listed for a signed-in viewer: never their own, nor one they opened.
+export async function standings(viewerId?: string) {
   return getDb().transaction(
     async (tx) => {
       const [draw] = await tx
@@ -233,7 +235,26 @@ export async function standings() {
         .from(portfolios)
         .innerJoin(trainers, eq(trainers.id, portfolios.ownerId))
         .leftJoin(ratings, eq(ratings.recipientId, portfolios.ownerId))
-        .leftJoin(portfolioNews, eq(portfolioNews.ownerId, portfolios.ownerId))
+        .leftJoin(
+          portfolioNews,
+          viewerId
+            ? and(
+                eq(portfolioNews.ownerId, portfolios.ownerId),
+                ne(portfolioNews.ownerId, viewerId),
+                notExists(
+                  tx
+                    .select({ seen: sql`1` })
+                    .from(newsViews)
+                    .where(
+                      and(
+                        eq(newsViews.newsId, portfolioNews.id),
+                        eq(newsViews.viewerId, viewerId)
+                      )
+                    )
+                )
+              )
+            : sql`false`
+        )
         .groupBy(
           portfolios.ownerId,
           trainers.name,
