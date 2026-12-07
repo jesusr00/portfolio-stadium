@@ -65,8 +65,8 @@ function RoomLoader({ media, onEnter }: EntranceProps) {
   )
 }
 
-export function StadiumEntrance() {
-  const media = useStadiumMedia()
+export function StadiumEntrance({ trainerId }: { trainerId?: string }) {
+  const media = useStadiumMedia(trainerId)
   const pathname = usePathname()
   // The layout survives navigation. Only the initial page owns a loading screen.
   const [firstPath] = useState(pathname)

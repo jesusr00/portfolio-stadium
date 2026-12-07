@@ -56,9 +56,10 @@ function publishStadiumPortfolios(entries: Standings["entries"]) {
 
 // The layout owns the feed on every route. A mounted scoreboard also receives
 // the snapshot and can request the signed-in visitor's ratings in that response.
-export function observeScoreboard(observer: Scoreboard, initial: Standings) {
+export function observeScoreboard(observer: Scoreboard, initial?: Standings) {
   scoreboard = observer
-  if (!current || initial.closed) publishStadiumPortfolios(initial.entries)
+  if (initial && (!current || initial.closed))
+    publishStadiumPortfolios(initial.entries)
   scoreboardChanged?.()
   return () => {
     if (scoreboard === observer) {
@@ -85,6 +86,20 @@ function subscribe(listener: () => void) {
   return () => {
     listeners.delete(listener)
   }
+}
+
+type Badge = Standings["entries"][number]["media"] | null
+
+// Share the layout's live standings connection with the personal arena.
+export function useAssignedPokemon(ownerId: string, initial: Badge): Badge {
+  return useSyncExternalStore(
+    subscribe,
+    () =>
+      current === undefined
+        ? initial
+        : (current.find((entry) => entry.id === ownerId) ?? null),
+    () => initial
+  )
 }
 
 export function StadiumSpeciesCount({ initial }: { initial: number }) {

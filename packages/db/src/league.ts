@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm"
+import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm"
 
 import { rankingPokemon } from "./rank-pokemon.ts"
 import { getDb } from "./index.ts"
@@ -137,13 +137,32 @@ export async function myRatings(voterId: string) {
     .where(eq(ratings.voterId, voterId))
 }
 
+export async function pendingEvaluations(voterId: string) {
+  return getDb()
+    .select({ id: portfolios.ownerId, name: displayName, url: portfolios.url })
+    .from(portfolios)
+    .innerJoin(trainers, eq(trainers.id, portfolios.ownerId))
+    .leftJoin(
+      ratings,
+      and(
+        eq(ratings.recipientId, portfolios.ownerId),
+        eq(ratings.voterId, voterId)
+      )
+    )
+    .where(and(ne(portfolios.ownerId, voterId), isNull(ratings.voterId)))
+    .orderBy(sql`random()`)
+    .limit(5)
+}
+
 export async function ratePortfolio(
   voterId: string,
   recipientId: string,
-  stars: number | null
+  stars: number | null,
+  condition?: "unrated"
 ) {
   if (
     voterId === recipientId ||
+    (condition === "unrated" && stars === null) ||
     (stars !== null && (!Number.isInteger(stars) || stars < 1 || stars > 5))
   )
     return "invalid"
@@ -171,8 +190,9 @@ export async function ratePortfolio(
       .select({ id: ratings.recipientId })
       .from(ratings)
       .where(eq(ratings.voterId, voterId))
-    if (current.length >= 3 && !current.some((r) => r.id === recipientId))
-      return "limit"
+    const alreadyRated = current.some((rating) => rating.id === recipientId)
+    if (condition === "unrated" && alreadyRated) return "rated"
+    if (current.length >= 3 && !alreadyRated) return "limit"
     await tx
       .insert(ratings)
       .values({ voterId, recipientId, stars })

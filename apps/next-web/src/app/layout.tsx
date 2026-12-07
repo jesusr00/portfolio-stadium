@@ -58,7 +58,7 @@ export default async function RootLayout({
       <body className="stadium-app">
         <Script src="/estadio/motion.js" strategy="beforeInteractive" />
         <ScrollToTop />
-        <StadiumEntrance />
+        <StadiumEntrance trainerId={trainer?.id} />
         <a className="skip" href="#contenido">
           Saltar al contenido
         </a>

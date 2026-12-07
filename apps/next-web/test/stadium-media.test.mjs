@@ -1,7 +1,12 @@
 import assert from "node:assert/strict"
+import { readdir, readFile } from "node:fs/promises"
 import test from "node:test"
 import { createStadiumPreloader } from "../src/lib/stadium-preloader.ts"
-import { selectStadiumMedia } from "../src/lib/stadium-media-selection.ts"
+import {
+  companionModelUrl,
+  isStadiumMedia,
+  selectStadiumMedia,
+} from "../src/lib/stadium-media-selection.ts"
 
 const root = "/estadio/assets/"
 const common = [
@@ -18,6 +23,12 @@ const pokemon = (name) =>
   ].map((p) => root + p)
 const pidgey = pokemon("pidgey"),
   articuno = pokemon("articuno")
+const companionViewer = [
+  "coliseo-cesped.webp",
+  "vendor/draco/draco_decoder.wasm",
+  "vendor/draco/draco_wasm_wrapper.js",
+].map((p) => root + p)
+const model = (slug) => root + "companions/" + slug + ".glb"
 const files = Object.fromEntries(
   [
     ...common,
@@ -31,6 +42,8 @@ const files = Object.fromEntries(
   ].map((p) => [root + p, [1000, "hash"]])
 )
 for (const p of [...pidgey, ...articuno]) files[p] = [100, "hash"]
+for (const p of [...companionViewer, model("pidgey"), model("articuno")])
+  files[p] = [300_000, "hash"]
 
 test("only resources used by the web are prepared, with the matching tunnel poster", () => {
   for (const vertical of [true, false]) {
@@ -54,6 +67,124 @@ test("only assigned Pokémon are prepared and shared files count once", () => {
     () => selectStadiumMedia(files, [root + "league/missing.webp"], false),
     /missing/i
   )
+})
+
+test("the selected trainer warms one 3D companion, guests only warm league media", () => {
+  const assigned = [...articuno, ...pidgey]
+  const visitor = selectStadiumMedia(files, assigned, false)
+  const mine = selectStadiumMedia(
+    files,
+    assigned,
+    false,
+    companionModelUrl(pidgey[0])
+  )
+  assert.deepEqual(
+    Object.keys(mine)
+      .filter((path) => !Object.hasOwn(visitor, path))
+      .sort(),
+    [model("pidgey"), ...companionViewer].sort()
+  )
+  assert(!Object.hasOwn(mine, model("articuno")))
+  assert(!Object.hasOwn(visitor, model("pidgey")))
+  assert(assigned.every((path) => Object.hasOwn(mine, path)))
+  assert([...companionViewer, model("articuno")].every(isStadiumMedia))
+  assert(!isStadiumMedia(root + "companions/catalogue.json"))
+  assert.throws(
+    () => selectStadiumMedia(files, [model("articuno")], false),
+    /missing/i
+  )
+  assert.throws(
+    () => selectStadiumMedia(files, assigned, false, model("missing")),
+    /missing/i
+  )
+  for (const slug of ["nidoranf", "nidoranm", "ho-oh"])
+    assert.equal(companionModelUrl(pokemon(slug)[0]), model(slug))
+})
+
+test("each of the 250 league sprites resolves to a standalone model with its catalogue clips", async () => {
+  const assets = new URL("../public/estadio/assets/", import.meta.url)
+  const sprites = (await readdir(new URL("league/", assets))).filter(
+    (name) => name.endsWith(".webp") && !name.endsWith("-still.webp")
+  )
+  const models = (await readdir(new URL("companions/", assets)))
+    .filter((name) => name.endsWith(".glb"))
+    .sort()
+  assert.equal(sprites.length, 250)
+  assert.deepEqual(
+    sprites
+      .map((name) =>
+        companionModelUrl(root + "league/" + name)
+          .split("/")
+          .pop()
+      )
+      .sort(),
+    models
+  )
+  for (const name of models) {
+    const bytes = await readFile(new URL("companions/" + name, assets))
+    assert.equal(bytes.toString("ascii", 0, 4), "glTF", name)
+    assert.equal(bytes.readUInt32LE(8), bytes.length, name)
+    const gltf = JSON.parse(
+      bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12))
+    )
+    assert(
+      gltf.buffers.every((buffer) => !buffer.uri),
+      name
+    )
+    assert(
+      gltf.images.every((image) => Number.isInteger(image.bufferView)),
+      name
+    )
+    const clips = gltf.scenes[gltf.scene].extras.companion
+    const animations = new Set(gltf.animations.map((clip) => clip.name))
+    for (const action of ["idle", "move", "attack"])
+      assert(animations.has(clips[action]), name + " " + action)
+    assert(
+      ["roar", "glad", "model_skeleton|001fight_d"].some((clip) =>
+        animations.has(clip)
+      ),
+      name + " roar"
+    )
+    for (const phase of ["idle", "move", "attack", "roar"]) {
+      const { min, max } = clips.bounds[phase]
+      assert.equal(min.length, 3, name)
+      assert.equal(max.length, 3, name)
+      assert(
+        min.every(
+          (value, axis) =>
+            Number.isFinite(value) &&
+            value <= max[axis] &&
+            Number.isFinite(max[axis])
+        ),
+        name
+      )
+    }
+  }
+})
+
+test("a live reassignment cancels the old GLB even when the league roster contains the same species", async () => {
+  const assigned = [...pidgey, ...articuno]
+  const inFlight = new Map()
+  const select = createStadiumPreloader(
+    (path, signal) => {
+      if (!path.endsWith(".glb")) return Promise.resolve()
+      return new Promise((resolve, reject) => {
+        inFlight.set(path, { signal, resolve })
+        signal.addEventListener("abort", () => reject(signal.reason), {
+          once: true,
+        })
+      })
+    },
+    () => {}
+  )
+  select(selectStadiumMedia(files, assigned, false, model("pidgey")))
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual([...inFlight.keys()], [model("pidgey")])
+  select(selectStadiumMedia(files, assigned, false, model("articuno")))
+  await new Promise((resolve) => setImmediate(resolve))
+  assert(inFlight.get(model("pidgey")).signal.aborted)
+  assert(!inFlight.get(model("articuno")).signal.aborted)
+  inFlight.get(model("articuno")).resolve()
 })
 test("all assignments above 8 MB are included while the rest of the catalogue stays out", () => {
   const roster = Array.from({ length: 250 }, (_, i) => pokemon(String(i)))

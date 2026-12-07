@@ -1,0 +1,32 @@
+.panel {
+  margin-block-start: calc(var(--space-3) * 2);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.link {
+  display: grid;
+  align-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: var(--target-size);
+}
+
+.link small {
+  color: var(--soft);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+
+.link:hover small {
+  color: var(--accent);
+}
+
+.notice:empty {
+  margin: 0;
+}

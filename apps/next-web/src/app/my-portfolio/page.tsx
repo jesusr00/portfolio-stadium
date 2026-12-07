@@ -1,7 +1,13 @@
-import { findPortfolio, receivedFeedback, isClosed } from "@workspace/db/league"
+import {
+  findPortfolio,
+  receivedFeedback,
+  standings,
+} from "@workspace/db/league"
 import { ArenaPage } from "@/components/arena-page"
 import { requireTrainer } from "@/lib/session"
 import { PortfolioEditor } from "@/components/portfolio-editor"
+import { MyPortfolioCompanion } from "@/components/my-portfolio-companion"
+import { PendingEvaluations } from "@/components/pending-evaluations"
 
 export const metadata = { title: "Mi porfolio" }
 export default async function MyPortfolio({
@@ -9,11 +15,14 @@ export default async function MyPortfolio({
 }: PageProps<"/my-portfolio">) {
   const trainer = await requireTrainer("/my-portfolio")
   const query = await searchParams
-  const [entry, comments, closed] = await Promise.all([
+  const [entry, comments, league] = await Promise.all([
     findPortfolio(trainer.id),
     receivedFeedback(trainer.id),
-    isClosed(),
+    standings(),
   ])
+  const { closed } = league
+  const pokemon =
+    league.entries.find((row) => row.id === trainer.id)?.media ?? null
   return (
     <ArenaPage
       theme="electric"
@@ -24,6 +33,7 @@ export default async function MyPortfolio({
           : "Inscribe tu porfolio y lee los comentarios de tus compañeros."
       }
     >
+      <MyPortfolioCompanion ownerId={trainer.id} initial={pokemon} />
       <div className="league-columns">
         <PortfolioEditor
           key={entry?.previewVersion ?? "new"}
@@ -64,6 +74,7 @@ export default async function MyPortfolio({
           )}
         </section>
       </div>
+      <PendingEvaluations trainerId={trainer.id} closed={closed} />
     </ArenaPage>
   )
 }

@@ -100,8 +100,11 @@ export async function savePortfolio(
   redirect("/my-portfolio?guardado=1")
 }
 
-export async function saveRating(form: FormData) {
-  const trainer = await requireTrainer("/vote")
+async function writeRating(
+  voterId: string,
+  form: FormData,
+  condition?: "unrated"
+) {
   const id = form.get("recipient")
   const value = form.get("stars")
   const valid =
@@ -109,13 +112,27 @@ export async function saveRating(form: FormData) {
     uuid.test(id) &&
     typeof value === "string" &&
     /^(remove|[1-5])$/.test(value)
-  const result = valid
-    ? await ratePortfolio(
-        trainer.id,
+  return valid
+    ? ratePortfolio(
+        voterId,
         id.toLowerCase(),
-        value === "remove" ? null : Number(value)
+        value === "remove" ? null : Number(value),
+        condition
       )
     : "invalid"
+}
+
+export async function evaluatePending(form: FormData) {
+  const trainer = await requireTrainer("/my-portfolio")
+  const result = await writeRating(trainer.id, form, "unrated")
+  revalidatePath("/my-portfolio")
+  return result
+}
+
+export async function saveRating(form: FormData) {
+  const trainer = await requireTrainer("/vote")
+  const result = await writeRating(trainer.id, form)
+  if (result === "saved") revalidatePath("/my-portfolio")
   const [snapshot, ratings] = await Promise.all([
     standings(),
     myRatings(trainer.id),
