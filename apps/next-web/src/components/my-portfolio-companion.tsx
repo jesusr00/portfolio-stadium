@@ -17,18 +17,17 @@ export function MyPortfolioCompanion({
   initial: Standings["entries"][number]["media"] | null
 }) {
   const pokemon = useAssignedPokemon(ownerId, initial)
-  const intro = closed
-    ? "Consulta tu inscripción y el feedback que recibiste."
-    : pokemon
-      ? "Edita tu porfolio, evalúa los de tus compañeros y consulta tu feedback."
+  if (!pokemon || !isLeaguePokemonSprite(pokemon.sprite)) {
+    const intro = closed
+      ? "Consulta tu inscripción y el feedback que recibiste."
       : "Inscribe tu porfolio y descubre qué Pokémon te acompaña."
-  if (!pokemon || !isLeaguePokemonSprite(pokemon.sprite))
     return <ArenaBanner theme="electric" title="Mi porfolio" intro={intro} />
+  }
   return (
     <PortfolioCompanion
+      key={pokemon.sprite}
       pokemon={{ ...pokemon, model: companionModelUrl(pokemon.sprite) }}
       habitat={pokemonHabitat(pokemon.sprite)}
-      intro={intro}
     />
   )
 }

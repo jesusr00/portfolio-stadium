@@ -5,37 +5,6 @@ import type { LargeCompanionFrame } from "../lib/large-companion-frames"
 import { getStadiumMotion } from "./motion-preference"
 
 type CompanionGesture = "attack" | "roar"
-export type CompanionControls = {
-  motions: { value: string; label: string }[]
-  perform: (value: string) => void
-}
-
-const clipNames: Record<string, string> = {
-  attack: "Atacar",
-  strike: "Atacar",
-  roar: "Rugir",
-  glad: "Alegrarse",
-  happy: "Alegrarse",
-  damage: "Recibir un golpe",
-  sleeploop: "Dormir",
-  idle: "Descansar",
-  battleidle: "Ponerse en guardia",
-  walk: "Caminar",
-  run: "Correr",
-  flywalk: "Volar",
-  flyidle: "Planear",
-  swimwalk: "Nadar",
-  swimidle: "Flotar",
-  psy: "Ataque psíquico",
-  "001jump_s": "Iniciar salto",
-  "001jump_e": "Aterrizar",
-  "001jump_l": "Saltar",
-  "001ko": "Debilitarse",
-  "001walk": "Caminar",
-  "001run": "Correr",
-  "001aidle": "Descansar",
-}
-
 function releaseModel(root: THREE.Object3D) {
   const geometries = new Set<THREE.BufferGeometry>()
   const skeletons = new Set<THREE.Skeleton>()
@@ -93,28 +62,6 @@ function companionActions(gltf: GLTF, mixer: THREE.AnimationMixer) {
       "model_skeleton|001fight_b"
     ),
     roar: action("roar", "glad", "model_skeleton|001fight_d"),
-  }
-}
-
-function removeExtraTravel(clip: THREE.AnimationClip) {
-  // A native swim/walk gesture can travel several body lengths. Leave its
-  // stroke and stride intact while holding its root on the companion's path.
-  if (!/(?:walk|run)$/i.test(clip.name)) return
-  const root = clip.tracks.find(
-    (track) => track.name.toLowerCase() === "origin.position"
-  )
-  if (!root || root.times.length < 2) return
-  const last = root.times.length - 1
-  const duration = root.times[last] - root.times[0]
-  if (!duration) return
-  const travel = new THREE.Vector3()
-    .fromArray(root.values, last * 3)
-    .sub(new THREE.Vector3().fromArray(root.values))
-  for (let i = 1; i <= last; i++) {
-    const progress = (root.times[i] - root.times[0]) / duration
-    root.values[i * 3] -= travel.x * progress
-    root.values[i * 3 + 1] -= travel.y * progress
-    root.values[i * 3 + 2] -= travel.z * progress
   }
 }
 
@@ -420,33 +367,15 @@ export async function openCompanionScene(
     const mainClips = new Set(
       Object.values(actions).map((action) => action.getClip())
     )
-    const extraClips = gltf.animations.filter((clip) => !mainClips.has(clip))
-    if (large) extraClips.forEach(removeExtraTravel)
+    const extraClips = gltf.animations.filter(
+      (clip) =>
+        !mainClips.has(clip) &&
+        ["glad", "happy", "sleeploop", "psy"].includes(clip.name)
+    )
     const extras = new Map(
       extraClips.map((clip) => [clip.name, animator.clipAction(clip)])
     )
-    const motions = [
-      { value: "attack", label: "Atacar" },
-      { value: "roar", label: "Rugir" },
-      ...extraClips
-        .filter(
-          (clip) => !["idle", "001aidle"].includes(clip.name.split("|").pop()!)
-        )
-        .map((clip) => ({
-          value: "clip:" + clip.name,
-          label: clipNames[clip.name.split("|").pop()!] ?? clip.name,
-        })),
-    ]
-    const routine = [
-      "attack",
-      "flee",
-      "roar",
-      ...extraClips
-        .filter((clip) =>
-          ["glad", "happy", "sleeploop", "psy"].includes(clip.name)
-        )
-        .map((clip) => "clip:" + clip.name),
-    ]
+    const routine = ["attack", "flee", "roar", ...extras.keys()]
 
     const extent = new THREE.Vector2()
     let centerDepth = 0
@@ -532,10 +461,8 @@ export async function openCompanionScene(
         retreating = true
       } else if (value === "attack" || value === "roar") {
         play(value, actions[value].getClip().duration, true)
-      } else if (value === "move" || value === "idle") {
-        play(value, 2.8)
       } else {
-        const action = extras.get(value.slice(5))
+        const action = extras.get(value)
         if (!action) return
         play("idle", action.getClip().duration, true, action)
       }
@@ -657,7 +584,6 @@ export async function openCompanionScene(
     visibility.observe(host)
     motion.addEventListener("change", syncPlayback, { signal })
     document.addEventListener("visibilitychange", syncPlayback, { signal })
-    return { motions, perform } satisfies CompanionControls
   } catch (error) {
     dispose()
     throw error

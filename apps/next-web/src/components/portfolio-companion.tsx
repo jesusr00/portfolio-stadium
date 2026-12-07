@@ -7,15 +7,12 @@ import {
   type LargeCompanionFrame,
 } from "../lib/large-companion-frames"
 import type { pokemonHabitat } from "@/lib/pokemon-habitat"
-import { getStadiumMotion, useAnimationsPaused } from "./motion-preference"
-import type { CompanionControls } from "./companion-scene"
+import { getStadiumMotion } from "./motion-preference"
 import { companionCry } from "./companion-cry"
-import { MotionPicker } from "./motion-picker"
 import styles from "./portfolio-companion.module.css"
 
 type Pokemon = {
   name: string
-  sprite: string
   portrait: string
   cry: string
   model: string
@@ -24,7 +21,6 @@ type Pokemon = {
 type BannerProps = {
   pokemon: Pokemon
   habitat: ReturnType<typeof pokemonHabitat>
-  intro: string
 }
 
 // League portraits sit on square transparent canvases. Size the visible
@@ -39,14 +35,9 @@ function largePortraitStyle({ portrait }: LargeCompanionFrame) {
   } as CSSProperties
 }
 
-function Companion({
-  pokemon,
-  habitat,
-  intro,
-  paused,
-}: BannerProps & { paused: boolean }) {
+export function PortfolioCompanion({ pokemon, habitat }: BannerProps) {
   const host = useRef<HTMLDivElement>(null)
-  const [controls, setControls] = useState<CompanionControls | null>(null)
+  const [sceneReady, setSceneReady] = useState(false)
   const large = habitat.size === "large"
   const water = habitat.type === "water"
   const frame = large ? largeCompanionFrame(pokemon.model) : undefined
@@ -73,7 +64,7 @@ function Companion({
       "webglcontextlost",
       () => {
         controller.abort()
-        setControls(null)
+        setSceneReady(false)
       },
       { capture: true, signal }
     )
@@ -92,8 +83,8 @@ function Companion({
             cry.stop
           )
         )
-        .then((scene) => {
-          if (!signal.aborted) setControls(scene)
+        .then(() => {
+          if (!signal.aborted) setSceneReady(true)
         })
         .catch(() => {
           /* The same species remains visible in the image fallback. */
@@ -111,16 +102,10 @@ function Companion({
     <header className={styles.hero}>
       <div className={`wrap banner-content ${styles.copy}`}>
         <div>
-          <p className="kicker">
-            <span aria-hidden="true" />
-            {pokemon.name} · Tipo {habitat.label}
-          </p>
           <h1>Mi porfolio</h1>
-          <p className={styles.intro}>{intro}</p>
-          <MotionPicker
-            name={pokemon.name}
-            controls={paused ? null : controls}
-          />
+          <p className={styles.intro}>
+            Tu Pokémon actual es <strong>{pokemon.name}</strong>
+          </p>
         </div>
       </div>
       <div
@@ -130,7 +115,7 @@ function Companion({
         role="img"
         aria-label={`${pokemon.name} en su hábitat de tipo ${habitat.label}`}
       >
-        {!controls && (
+        {!sceneReady && (
           <div className={styles.fallback}>
             <Image
               src={pokemon.portrait}
@@ -146,9 +131,4 @@ function Companion({
       </div>
     </header>
   )
-}
-
-export function PortfolioCompanion(props: BannerProps) {
-  const paused = useAnimationsPaused()
-  return <Companion key={props.pokemon.model} {...props} paused={paused} />
 }
