@@ -152,6 +152,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       </div>
       <LeagueStandings
         initial={initial}
+        liveEntryLimit={5}
         organizer={organizer}
         viewerId={trainer?.id}
         initialRatings={ratings}
