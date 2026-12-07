@@ -65,16 +65,13 @@
   pointer-events: none;
 }
 
-.fallback {
-  display: grid;
-  place-items: center;
-}
-
 .fallback img {
-  width: auto;
-  height: 75%;
-  max-width: 72%;
+  position: absolute;
+  inset: 17% 14% 15%;
+  width: 72%;
+  height: 68%;
   object-fit: contain;
+  object-position: center bottom;
 }
 
 .hero .intro {
@@ -83,8 +80,19 @@
   margin: 0;
 }
 
-.motionPicker {
+.picker {
+  position: relative;
+  width: max-content;
+  max-width: 100%;
   margin-top: var(--space-3);
+  pointer-events: auto;
+}
+
+.motionPicker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   min-height: var(--target-size);
   padding-inline: var(--space-3);
   font: inherit;
@@ -93,5 +101,65 @@
   background-color: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--space-1);
-  pointer-events: auto;
+  cursor: pointer;
+}
+
+.motionPicker svg {
+  width: calc(var(--space-2) * 2);
+  color: var(--accent, var(--yellow));
+}
+
+.motionPicker[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.motionPicker:not(:disabled):hover,
+.motionPicker[aria-expanded="true"] {
+  border-color: var(--accent, var(--yellow));
+}
+
+.motionPicker:disabled {
+  color: var(--soft);
+  cursor: default;
+}
+
+.hero:has(.motionMenu),
+.copy:has(.motionMenu) {
+  z-index: 2;
+}
+
+.motionMenu {
+  position: absolute;
+  inset: calc(100% + var(--space-1)) auto auto 0;
+  width: max-content;
+  min-width: 100%;
+  max-height: min(40dvh, calc(var(--target-size) * 5.5));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-1);
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--accent, var(--yellow));
+  border-radius: var(--space-1);
+}
+
+.motionMenu button {
+  display: block;
+  width: 100%;
+  min-height: var(--target-size);
+  padding-inline: var(--space-3);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.motionMenu button:hover,
+.motionMenu button:focus-visible {
+  color: var(--accent, var(--yellow));
+  background: var(--bg);
+  outline-offset: calc(-1 * var(--space-1));
 }

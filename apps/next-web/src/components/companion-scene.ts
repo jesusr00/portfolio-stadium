@@ -1,6 +1,7 @@
 import * as THREE from "three"
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js"
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js"
+import { getStadiumMotion } from "./motion-preference"
 
 type CompanionGesture = "attack" | "roar"
 export type CompanionControls = {
@@ -106,9 +107,9 @@ const field = {
   halfHeight: 1.62,
   edgeMargin: 0.16,
   minWalkDepth: 0.26,
-  maxWalkDepth: 0.63,
+  maxWalkDepth: 0.49,
   minWalkWidth: 0.3,
-  maxWalkWidth: 1.42,
+  maxWalkWidth: 1.15,
 }
 
 function modelFraming(root: THREE.Object3D) {
@@ -306,14 +307,15 @@ export async function openCompanionScene(
     )
     const motions = [
       { value: "attack", label: "Atacar" },
-      { value: "flee", label: "Huir" },
       { value: "roar", label: "Rugir" },
-      { value: "move", label: "Desplazarse" },
-      { value: "idle", label: "Reposar" },
-      ...extraClips.map((clip) => ({
-        value: "clip:" + clip.name,
-        label: clipNames[clip.name.split("|").pop()!] ?? clip.name,
-      })),
+      ...extraClips
+        .filter(
+          (clip) => !["idle", "001aidle"].includes(clip.name.split("|").pop()!)
+        )
+        .map((clip) => ({
+          value: "clip:" + clip.name,
+          label: clipNames[clip.name.split("|").pop()!] ?? clip.name,
+        })),
     ]
     const routine = [
       "attack",
@@ -349,6 +351,11 @@ export async function openCompanionScene(
       )
     }
 
+    // An interrupted gesture starts its next blend at the current pose. Three's
+    // crossFadeFrom always restarts the outgoing action at full weight.
+    const weights = new Map<THREE.AnimationAction, number>([[actions.idle, 1]])
+    const blendSeconds = 0.32
+    let blendTime = blendSeconds
     function play(
       name: Phase,
       duration: number,
@@ -356,22 +363,48 @@ export async function openCompanionScene(
       next = actions[name],
       rate = 1
     ) {
-      const previous = activeAction
-      activeAction = next
       retreating = false
       phase = name
+      if (activeAction === next && !next.paused) {
+        next.setEffectiveTimeScale(rate)
+        if (!once) remaining = duration
+        return
+      }
       remaining = duration
-      next.reset().setEffectiveTimeScale(rate).setEffectiveWeight(1)
+      for (const action of weights.keys())
+        weights.set(action, action.getEffectiveWeight())
+      if (!weights.has(next)) {
+        weights.set(next, 0)
+        next.reset().setEffectiveWeight(0)
+      }
+      activeAction = next
+      blendTime = 0
+      next.setEffectiveTimeScale(rate)
       next.setLoop(
         once ? THREE.LoopOnce : THREE.LoopRepeat,
         once ? 1 : Infinity
       )
       next.clampWhenFinished = once
       next.play()
-      if (previous !== next) next.crossFadeFrom(previous, 0.16, false)
+    }
+    function blend(dt: number) {
+      if (blendTime >= blendSeconds) return
+      blendTime = Math.min(blendSeconds, blendTime + dt)
+      const progress = THREE.MathUtils.smoothstep(blendTime, 0, blendSeconds)
+      for (const [action, start] of weights) {
+        const weight = THREE.MathUtils.lerp(
+          start,
+          Number(action === activeAction),
+          progress
+        )
+        if (progress === 1 && action !== activeAction) {
+          action.stop()
+          weights.delete(action)
+        } else action.setEffectiveWeight(weight)
+      }
     }
     function perform(value: string) {
-      if (disposed || document.hidden) return
+      if (disposed || document.hidden || motion.matches) return
       if (value === "flee") {
         // Turn toward the far side and dash along the same bounded track.
         travelDirection = Math.cos(2 * pathAngle + bend) > 0 ? -1 : 1
@@ -390,7 +423,7 @@ export async function openCompanionScene(
       else stopCry()
     }
     function tick(now: number) {
-      if (!visible || document.hidden || disposed) return
+      if (!visible || document.hidden || motion.matches || disposed) return
       const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.06) : 0
       lastFrame = now
       remaining -= dt
@@ -400,6 +433,7 @@ export async function openCompanionScene(
           perform(routine[nextMotion++ % routine.length])
         else play("idle", 1.4 + Math.random())
       }
+      blend(dt)
       animator.update(dt)
       if (phase === "move") {
         // Follow the tangent of a bounded figure eight. Both the crossing
@@ -415,14 +449,12 @@ export async function openCompanionScene(
           Math.max(0.01, Math.hypot(dx, dz))
         placeOnPath()
         facing = Math.atan2(dx * travelDirection, dz * travelDirection)
-      } else {
-        facing = Math.cos(pathAngle) >= 0 ? 0.48 : -0.48
       }
       const turn = facing - actor.rotation.y
       actor.rotation.y +=
-        Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 5))
+        Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 3.5))
 
-      // Align clip origins using the mixer's own crossfade weights.
+      // Align clip origins with the same weights used for the skeleton.
       // Extra native gestures use the resting origin unless a measured clip contributes.
       pivot.position.copy(framing.offsets.idle)
       for (const name of phases) {
@@ -481,13 +513,15 @@ export async function openCompanionScene(
       centerDepth = (front - back) / 2
       placeOnPath()
       renderer.setSize(w, h, false)
+      renderer.render(scene, camera)
     }
+    const motion = getStadiumMotion()
     let visible = false
     let lastFrame = 0
     function syncPlayback() {
       cancelAnimationFrame(frame)
       lastFrame = 0
-      if (visible && !document.hidden && !disposed)
+      if (visible && !document.hidden && !motion.matches && !disposed)
         frame = requestAnimationFrame(tick)
       else stopCry()
     }
@@ -501,6 +535,7 @@ export async function openCompanionScene(
       syncPlayback()
     })
     visibility.observe(host)
+    motion.addEventListener("change", syncPlayback, { signal })
     document.addEventListener("visibilitychange", syncPlayback, { signal })
     return { motions, perform } satisfies CompanionControls
   } catch (error) {

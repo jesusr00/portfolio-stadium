@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import { getStadiumMotion, useAnimationsPaused } from "./motion-preference"
 import type { CompanionControls } from "./companion-scene"
 import { companionCry } from "./companion-cry"
+import { MotionPicker } from "./motion-picker"
 import styles from "./portfolio-companion.module.css"
 
 type Pokemon = {
@@ -32,7 +33,7 @@ function Companion({
 
   useEffect(() => {
     const layer = host.current
-    if (!layer || paused || getStadiumMotion().matches) return
+    if (!layer) return
     const controller = new AbortController()
     const { signal } = controller
     const toggle = document.getElementById("music-toggle")
@@ -56,21 +57,28 @@ function Companion({
       },
       { capture: true, signal }
     )
-    void import("./companion-scene")
-      .then(({ openCompanionScene }) =>
-        openCompanionScene(layer, pokemon.model, signal, cry.play, cry.stop)
-      )
-      .then((scene) => {
-        if (!signal.aborted) setControls(scene)
-      })
-      .catch(() => {
-        /* The same species remains visible in the image fallback. */
-      })
+    const motion = getStadiumMotion()
+    function startWhenPlaying() {
+      if (motion.matches || !layer) return
+      motion.removeEventListener("change", startWhenPlaying)
+      void import("./companion-scene")
+        .then(({ openCompanionScene }) =>
+          openCompanionScene(layer, pokemon.model, signal, cry.play, cry.stop)
+        )
+        .then((scene) => {
+          if (!signal.aborted) setControls(scene)
+        })
+        .catch(() => {
+          /* The same species remains visible in the image fallback. */
+        })
+    }
+    motion.addEventListener("change", startWhenPlaying, { signal })
+    startWhenPlaying()
     return () => {
       sound.disconnect()
       controller.abort()
     }
-  }, [paused, pokemon.model, pokemon.cry])
+  }, [pokemon.model, pokemon.cry])
 
   return (
     <header className={styles.hero}>
@@ -82,25 +90,10 @@ function Companion({
           </p>
           <h1>Mi porfolio</h1>
           <p className={styles.intro}>{intro}</p>
-          <select
-            className={styles.motionPicker}
-            aria-label={`Ver movimientos de ${pokemon.name}`}
-            disabled={!controls}
-            defaultValue=""
-            onChange={(event) => {
-              controls?.perform(event.currentTarget.value)
-              event.currentTarget.value = ""
-            }}
-          >
-            <option value="" disabled>
-              Ver movimientos
-            </option>
-            {controls?.motions.map((motion) => (
-              <option key={motion.value} value={motion.value}>
-                {motion.label}
-              </option>
-            ))}
-          </select>
+          <MotionPicker
+            name={pokemon.name}
+            controls={paused ? null : controls}
+          />
         </div>
       </div>
       <div
@@ -110,23 +103,17 @@ function Companion({
         aria-label={`${pokemon.name} en su hábitat de tipo ${habitat.label}`}
       >
         {!controls && (
-          <picture className={styles.fallback}>
-            <source
-              media={paused ? "all" : "(prefers-reduced-motion: reduce)"}
-              srcSet={pokemon.portrait}
-            />
+          <div className={styles.fallback}>
             <Image
-              src={pokemon.sprite}
+              src={pokemon.portrait}
               alt=""
               width={256}
               height={256}
               unoptimized
             />
-          </picture>
+          </div>
         )}
-        {!paused && (
-          <div ref={host} className={styles.viewport} aria-hidden="true" />
-        )}
+        <div ref={host} className={styles.viewport} aria-hidden="true" />
       </div>
     </header>
   )
@@ -134,7 +121,5 @@ function Companion({
 
 export function PortfolioCompanion(props: BannerProps) {
   const paused = useAnimationsPaused()
-  return (
-    <Companion key={props.pokemon.model + paused} {...props} paused={paused} />
-  )
+  return <Companion key={props.pokemon.model} {...props} paused={paused} />
 }

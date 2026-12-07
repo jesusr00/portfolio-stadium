@@ -22,7 +22,7 @@
   const crowd = document.getElementById("entrance-ambience")
   const crowdFadeDuration = 3000
   let crowdGain, crowdFadeFrame
-  const musicLevel = 0.16
+  const musicLevel = 0.14
   const musicDelay = 1000
   const fadeDuration = 2000
   const closingSeconds = 4
