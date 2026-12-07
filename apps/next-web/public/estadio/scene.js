@@ -8,7 +8,8 @@
     { name: "Ultra Ball", shell: "#252b38" },
     { name: "Master Ball", shell: "#6d3098" },
   ]
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)")
+  const reducedMotion =
+    window.stadiumMotion || matchMedia("(prefers-reduced-motion: reduce)")
   let selected = -1
   let requestedModel = 0
   const modelWeights = [1, 0, 0]
@@ -443,8 +444,40 @@
   let finishTimer
   let poseChanged
   let changeShell
+  let syncBallMotion
+  let motionPaused
   let shownPortfolio
   let linkTimer
+  function sampleRelease(now) {
+    summonTime = Math.max(0, now - activeRelease.startedAt)
+    field.style.setProperty("--release-delay", -summonTime + "ms")
+  }
+  const rotationHelp = canvas.getAttribute("aria-description")
+  function syncMotion() {
+    const paused = reducedMotion.matches
+    if (motionPaused === paused) return
+    motionPaused = paused
+    summoned.hidden = paused
+    still.hidden = !paused
+    canvas.toggleAttribute("data-rotatable", !paused)
+    if (rotationHelp) {
+      canvas.setAttribute(
+        "aria-description",
+        paused ? "Toca el botón central o pulsa Intro o Espacio para abrir." : rotationHelp
+      )
+    }
+    if (summonTime !== null) sampleRelease(performance.now())
+    syncBallMotion?.()
+  }
+  function listenForMotion() {
+    syncMotion()
+    reducedMotion.addEventListener("change", syncMotion)
+  }
+  listenForMotion()
+  window.addEventListener("pageshow", listenForMotion)
+  window.addEventListener("pagehide", () =>
+    reducedMotion.removeEventListener("change", syncMotion)
+  )
   const portfolioLink = document.createElement("a")
   const linkText = document.createElement("span")
   portfolioLink.target = "_blank"
@@ -519,14 +552,13 @@
     field.style.setProperty("--energy", summonColors[selected])
     field.classList.remove("summoning")
     void field.offsetWidth
-    summonTime = 0
-    field.style.setProperty("--release-delay", "0ms")
+    release.startedAt = performance.now()
+    sampleRelease(release.startedAt)
     field.classList.add("summoning")
     void playCry(decoded, release)
     clearTimeout(finishTimer)
-    if (!poseChanged || reducedMotion.matches) {
-      finishTimer = setTimeout(() => finishSummon(true), summonDuration)
-    }
+    // The encounter and its link keep their lifetime when motion is toggled.
+    finishTimer = setTimeout(() => finishSummon(true), summonDuration)
     poseChanged?.()
   }
   document.addEventListener("visibilitychange", () => {
@@ -884,8 +916,10 @@
   scene.add(edgeLight)
   scene.add(new T.HemisphereLight(0xe7eeff, 0x545d7d, 0.79))
 
-  let yaw = -0.08,
-    pitch = 0.09,
+  const restingYaw = -0.08
+  const restingPitch = 0.09
+  let yaw = restingYaw,
+    pitch = restingPitch,
     drag,
     visible = true,
     frame = 0,
@@ -921,11 +955,7 @@
     const delta = previous ? Math.min(now - previous, 125) : 0
     time = Math.min(4, time + delta / 1000)
     // Sample the shell and its composited particle effects on the same frame.
-    if (summonTime !== null && !reducedMotion.matches) {
-      summonTime += delta
-      field.style.setProperty("--release-delay", -summonTime + "ms")
-      if (summonTime >= summonDuration) finishSummon(true)
-    }
+    if (summonTime !== null && !reducedMotion.matches) sampleRelease(now)
     previous = now
     draw()
     if (!reducedMotion.matches && (time < 4 || summonTime !== null))
@@ -975,10 +1005,15 @@
     if (!visible && activeRelease) finishSummon()
     refresh()
   }).observe(field)
-  reducedMotion.addEventListener("change", () => {
-    finishSummon()
+  syncBallMotion = () => {
+    drag = null
+    if (reducedMotion.matches) {
+      yaw = restingYaw
+      pitch = restingPitch
+      canvas.classList.remove("over-switch")
+    }
     refresh()
-  })
+  }
   document.addEventListener("visibilitychange", refresh)
   const ray = new T.Raycaster()
   const pointer = new T.Vector2()
@@ -1023,6 +1058,7 @@
     if (!drag.moved && Math.hypot(dx, dy) < dragThreshold) return
     drag.moved = true
     canvas.classList.remove("over-switch")
+    if (reducedMotion.matches) return
     yaw = drag.yaw + dx * 0.012
     pitch = Math.max(-1.25, Math.min(1.25, drag.pitch + dy * 0.008))
     draw()
@@ -1063,6 +1099,7 @@
     }
     if (!offsets[e.key]) return
     e.preventDefault()
+    if (reducedMotion.matches) return
     const [x, y] = offsets[e.key]
     yaw += x
     pitch = Math.max(-1.25, Math.min(1.25, pitch + y))
@@ -1070,7 +1107,7 @@
   })
   canvas.addEventListener("webglcontextlost", () => {
     visible = false
-    poseChanged = changeShell = undefined
+    poseChanged = changeShell = syncBallMotion = undefined
     finishSummon()
     observer.disconnect()
     if (frame) cancelAnimationFrame(frame)

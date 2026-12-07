@@ -18,6 +18,7 @@ export function StadiumLoader({
       className="stadium-loader"
       data-finished={finished || undefined}
       aria-hidden={finished || undefined}
+      inert={finished}
     >
       <div className="loader-board">
         <div className="loader-heading">

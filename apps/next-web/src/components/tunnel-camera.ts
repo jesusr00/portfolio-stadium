@@ -16,7 +16,7 @@ export function walkZ(metres: number) {
 }
 export function createTunnelCamera(
   canvas: HTMLCanvasElement,
-  motion: MediaQueryList,
+  motion: Pick<MediaQueryList, "matches">,
   models: unknown[]
 ) {
   const T = window.THREE
@@ -117,6 +117,9 @@ export function createTunnelCamera(
   const projectedLamp = new T.Vector3()
   const crowd = buildCrowd(T, scene, models, lights.uniforms)
   const began = performance.now()
+  let lastFrame = began
+  let paused = motion.matches
+  let seconds = 0.55
   let width = 0,
     height = 0,
     pixelRatio = 0
@@ -149,9 +152,10 @@ export function createTunnelCamera(
     camera.position.set(sway * 0.031, eye.height + bob * 0.035, walkZ(metres))
     camera.rotation.set(0.047, 0, sway * 0.0028, "YXZ")
     sky.position.copy(camera.position)
-    const seconds = motion.matches
-      ? 0.55
-      : Math.max(0, now - began) * 0.001 + 0.55
+    if (!paused && !motion.matches)
+      seconds += Math.max(0, now - lastFrame) * 0.001
+    lastFrame = now
+    paused = motion.matches
     lights.update(seconds, beamStrength, camera.position)
     crowd.update(seconds)
     renderer.render(scene, camera)

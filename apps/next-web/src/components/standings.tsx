@@ -12,9 +12,10 @@ import Image from "next/image"
 import type { Standings } from "@workspace/db/league"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useAnimationsPaused } from "./motion-preference"
 import { RatingDialog } from "./rating-dialog"
 import { PortfolioLink } from "./portfolio-link"
-import { publishStadiumPortfolios } from "./stadium-portfolios"
+import { beginStandingsVote, observeScoreboard } from "./stadium-portfolios"
 import { finishCompetition, saveRating } from "@/app/actions"
 
 const votingClosedMessage = "La votación ha cerrado."
@@ -32,11 +33,8 @@ export function LeagueStandings({
 }) {
   const router = useRouter()
   const [snapshot, setSnapshot] = useState(initial)
-  useLayoutEffect(() => {
-    publishStadiumPortfolios(snapshot.entries)
-  }, [snapshot.entries])
   const [stale, setStale] = useState(false)
-  const [animate, setAnimate] = useState(true)
+  const paused = useAnimationsPaused()
   const [audioError, setAudioError] = useState(false)
   const [ratings, setRatings] = useState(initialRatings)
   const [editing, setEditing] = useState<string | null>(null)
@@ -48,7 +46,6 @@ export function LeagueStandings({
   const [pending, startVote] = useTransition()
   const returnFocus = useRef<string | null>(null)
   const table = useRef<HTMLTableElement>(null)
-  const refreshEpoch = useRef(0)
   const applySnapshot = useCallback((next: Standings) => {
     if (next.closed && returnFocus.current) {
       setNotice({ id: returnFocus.current, message: votingClosedMessage })
@@ -93,6 +90,7 @@ export function LeagueStandings({
     form.set("recipient", id)
     form.set("stars", String(value))
     setVoteError("")
+    const acceptSnapshot = beginStandingsVote()
     startVote(async () => {
       try {
         const {
@@ -100,7 +98,7 @@ export function LeagueStandings({
           snapshot: next,
           ratings: saved,
         } = await saveRating(form)
-        refreshEpoch.current++
+        if (!acceptSnapshot(next)) return
         applySnapshot(next)
         setRatings(saved)
         setEditing(null)
@@ -142,75 +140,26 @@ export function LeagueStandings({
   }
 
   const dialog = useRef<HTMLDialogElement>(null)
+  useLayoutEffect(
+    () =>
+      observeScoreboard(
+        {
+          viewerId,
+          closed: snapshot.closed,
+          update(data) {
+            if (data.ratings) setRatings(data.ratings)
+            applySnapshot(data)
+            setStale(false)
+          },
+          onError: () => setStale(true),
+        },
+        initial
+      ),
+    [viewerId, snapshot.closed, applySnapshot, initial]
+  )
   useEffect(() => {
-    if (snapshot.closed) {
-      if (!initial.closed) router.refresh()
-      return
-    }
-    let timer: ReturnType<typeof setInterval> | undefined
-    let request: AbortController | undefined
-    let events: EventSource | undefined
-    let dirty = false
-    async function refresh() {
-      if (request) {
-        dirty = true
-        return
-      }
-      const epoch = refreshEpoch.current
-      const controller = new AbortController()
-      request = controller
-      try {
-        const response = await fetch(
-          viewerId ? "/api/standings?mine=1" : "/api/standings",
-          {
-            cache: "no-store",
-            signal: controller.signal,
-          }
-        )
-        if (!response.ok) throw new Error("Standings unavailable")
-        const data: Standings & { ratings?: typeof initialRatings } =
-          await response.json()
-        if (!controller.signal.aborted && epoch === refreshEpoch.current) {
-          if (data.ratings) setRatings(data.ratings)
-          applySnapshot(data)
-          setStale(false)
-        }
-      } catch {
-        if (!controller.signal.aborted) setStale(true)
-      } finally {
-        if (request === controller) {
-          request = undefined
-          if (dirty) {
-            dirty = false
-            void refresh()
-          }
-        }
-      }
-    }
-    function pause() {
-      events?.close()
-      dirty = false
-      clearInterval(timer)
-      request?.abort()
-      request = undefined
-    }
-    function sync() {
-      pause()
-      if (document.hidden) return
-      void refresh()
-      if (typeof EventSource !== "undefined") {
-        events = new EventSource("/api/standings/events")
-        events.onmessage = refresh
-      }
-      timer = setInterval(refresh, 5000)
-    }
-    sync()
-    document.addEventListener("visibilitychange", sync)
-    return () => {
-      pause()
-      document.removeEventListener("visibilitychange", sync)
-    }
-  }, [snapshot.closed, initial.closed, applySnapshot, router, viewerId])
+    if (snapshot.closed && !initial.closed) router.refresh()
+  }, [snapshot.closed, initial.closed, router])
 
   return (
     <section
@@ -233,15 +182,10 @@ export function LeagueStandings({
         </p>
       )}
       {snapshot.entries.length > 0 && (
-        <div className="rank-controls">
-          <p>
-            Los porfolios se muestran al azar. Pulsa un Pokémon o pasa el cursor
-            para escuchar su grito.
-          </p>
-          <button className="rank-motion" onClick={() => setAnimate(!animate)}>
-            {animate ? "Pausar animaciones" : "Reanudar animaciones"}
-          </button>
-        </div>
+        <p className="rank-hint">
+          Los porfolios se muestran al azar. Pulsa un Pokémon o pasa el cursor
+          para escuchar su grito.
+        </p>
       )}
       {!snapshot.closed &&
         snapshot.entries.length > 0 &&
@@ -293,7 +237,7 @@ export function LeagueStandings({
                           }}
                         >
                           <picture>
-                            {animate && (
+                            {!paused && (
                               <source
                                 media="(prefers-reduced-motion: no-preference)"
                                 srcSet={entry.media.sprite}

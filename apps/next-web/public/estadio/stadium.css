@@ -139,7 +139,8 @@ svg {
   justify-content: end;
   gap: clamp(6px, 1vw, 14px);
 }
-.music-toggle {
+.music-toggle,
+.animation-toggle {
   display: grid;
   place-items: center;
   width: var(--target-size);
@@ -150,11 +151,11 @@ svg {
   color: #c3c9d2;
   background: #171b26;
 }
-.music-toggle svg {
+:is(.music-toggle, .animation-toggle) svg {
   width: 19px;
   height: 19px;
 }
-.music-toggle[aria-pressed="true"] {
+:is(.music-toggle, .animation-toggle)[aria-pressed="true"] {
   color: var(--yellow);
   border-color: var(--yellow);
 }
@@ -432,7 +433,7 @@ svg {
   .primary:not(:disabled):hover {
     background: #ffe875;
   }
-  :is(.secondary, .music-toggle):not(:disabled):hover {
+  :is(.secondary, .music-toggle, .animation-toggle):not(:disabled):hover {
     background: #293041;
   }
 }
@@ -461,14 +462,16 @@ svg {
   position: absolute;
   inset: 0;
   display: block;
-  cursor: grab;
   touch-action: pan-y;
   pointer-events: auto;
+}
+.field > canvas[data-rotatable] {
+  cursor: grab;
 }
 .field > canvas.over-switch {
   cursor: pointer;
 }
-.field > canvas:active {
+.field > canvas[data-rotatable]:active {
   cursor: grabbing;
 }
 .ball-fallback {
@@ -989,7 +992,7 @@ h2 {
   .rule-list summary span::after {
     transition: transform var(--motion-enter) var(--ease-out);
   }
-  :is(.primary, .secondary, .music-toggle, .sound, .dismiss, .banner-motion,
+  :is(.primary, .secondary, .music-toggle, .sound, .dismiss, .animation-toggle,
     .rank-species, .remove-rating, .object-select button) {
     transition:
       transform var(--motion-press) var(--ease-out),
@@ -1649,17 +1652,6 @@ body:has(dialog[open]) {
   /* Leave room for half the sprite at the 1.08× peak of its entrance. */
   --rail-distance: calc(var(--encounter-width) * 0.54 + 6px);
 }
-.encounter-still {
-  display: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .capture-effect img {
-    display: none;
-  }
-  .encounter-still {
-    display: block;
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   .object-select {
     transition: left 340ms ease-in-out, right 340ms ease-in-out;
@@ -1932,11 +1924,14 @@ body:has(dialog[open]) {
   .summoning .capture-effect::before {
     animation: release-light var(--release-duration) both;
   }
-  .rendered.summoning .summoned-pokemon,
-  .rendered.summoning .capture-ring,
-  .rendered.summoning .capture-effect::before,
-  .rendered.summoning .capture-trails i::after {
-    animation-play-state: paused;
+  .field.rendered {
+    --release-play-state: paused;
+  }
+  .summoning .summoned-pokemon,
+  .summoning .capture-ring,
+  .summoning .capture-effect::before,
+  .summoning .capture-trails i::after {
+    animation-play-state: var(--release-play-state, running);
     animation-delay: var(--release-delay, 0ms);
   }
 }
@@ -1956,4 +1951,15 @@ body:has(dialog[open]) {
   86% {
     opacity: 0.7;
   }
+}
+
+html[data-motion-paused] {
+  scroll-behavior: auto !important;
+}
+html[data-motion-paused] *,
+html[data-motion-paused] *::before,
+html[data-motion-paused] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
 }

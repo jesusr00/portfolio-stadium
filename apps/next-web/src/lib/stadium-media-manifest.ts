@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { readdir, readFile } from "node:fs/promises"
 import path from "node:path"
+import { isStadiumMedia } from "./stadium-media-selection"
 
 const root = path.join(process.cwd(), "public", "estadio")
 export const workerSource = () =>
@@ -23,7 +24,9 @@ async function listFiles(folder: string): Promise<string[]> {
 // Both static routes are produced at build time from the shipped media.
 export async function stadiumMediaManifest() {
   const files: Record<string, [number, string]> = {}
-  const names = (await listFiles("")).sort()
+  const names = (await listFiles("assets"))
+    .filter((name) => isStadiumMedia("/estadio/" + name))
+    .sort()
   for (const name of names) {
     const bytes = await readFile(path.join(root, name))
     files["/estadio/" + name] = [

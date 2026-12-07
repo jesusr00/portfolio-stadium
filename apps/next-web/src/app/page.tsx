@@ -48,7 +48,7 @@ const questions = [
   ],
   [
     "¿Qué indica el Pokémon de cada porfolio?",
-    "Cada porfolio empieza con un Pokémon común. Al reunir más estrellas, puede recibir Pokémon más fuertes. La lista se mezcla en cada visita y los totales son privados. Puedes cambiar o retirar tu voto hasta el cierre.",
+    "Cada porfolio empieza con un Pokémon común. Al reunir más estrellas, puede recibir Pokémon más fuertes. La fuerza de tu Pokémon te da una pista del puesto que ocupa tu porfolio en la liga. 😉 La lista se mezcla en cada visita y los totales son privados. Puedes cambiar o retirar tu voto hasta el cierre.",
   ],
   [
     "¿Quién ve mi feedback?",

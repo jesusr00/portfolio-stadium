@@ -1,9 +1,15 @@
 ;(() => {
-  const animations = new WeakMap()
+  const animations = new Map()
+  const motion =
+    window.stadiumMotion || matchMedia("(prefers-reduced-motion: reduce)")
+  motion.addEventListener("change", () => {
+    if (motion.matches)
+      for (const animation of animations.values()) animation.finish()
+  })
 
   document.addEventListener("click", (event) => {
     const summary = event.target.closest?.(".rule-list summary")
-    if (!summary || matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (!summary || motion.matches) return
     const details = summary.parentElement
     const answer = details.querySelector(".rule-answer")
     if (!answer?.animate) return

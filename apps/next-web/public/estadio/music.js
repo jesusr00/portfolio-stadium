@@ -18,18 +18,62 @@
   } catch {
     // The portable demo also works when storage is unavailable.
   }
-  let context, volume
+  let context, volume, closingGain
   const crowd = document.getElementById("entrance-ambience")
   const crowdFadeDuration = 3000
   let crowdGain, crowdFadeFrame
   const musicLevel = 0.16
   const musicDelay = 1000
   const fadeDuration = 2000
+  const closingSeconds = 4
+  const repeatDelay = 2000
+  let repeatTimer = null
   let landingReady = false
   let fadeStarted = false
   let volumeInitialized = false
   let resumeAt = 0
-  let elementFade
+  let elementFade, closingFrame
+  let elementLevel = 0
+  function closingLevel() {
+    if (!Number.isFinite(track.duration)) return 1
+    return Math.max(
+      0,
+      Math.min(1, (track.duration - track.currentTime) / closingSeconds)
+    )
+  }
+  function scheduleClosingFade() {
+    cancelAnimationFrame(closingFrame)
+    if (!fadeStarted || track.paused || !Number.isFinite(track.duration)) return
+    const remaining = Math.max(0, track.duration - track.currentTime)
+    const level = closingLevel()
+    if (context && closingGain) {
+      const now = context.currentTime
+      const rate = track.playbackRate
+      closingGain.gain.cancelScheduledValues(now)
+      closingGain.gain.setValueAtTime(level, now)
+      if (rate <= 0 || !remaining) return
+      if (remaining > closingSeconds)
+        closingGain.gain.setValueAtTime(
+          1,
+          now + (remaining - closingSeconds) / rate
+        )
+      closingGain.gain.linearRampToValueAtTime(0, now + remaining / rate)
+    } else {
+      track.volume = elementLevel * level
+      if (remaining > 0 && remaining <= closingSeconds)
+        closingFrame = requestAnimationFrame(scheduleClosingFade)
+    }
+  }
+  function silenceMusic() {
+    cancelAnimationFrame(elementFade)
+    cancelAnimationFrame(closingFrame)
+    elementLevel = 0
+    if (context && volume) {
+      volume.gain.cancelScheduledValues(context.currentTime)
+      volume.gain.setValueAtTime(0, context.currentTime)
+    } else if (volumeInitialized) track.volume = 0
+    fadeStarted = false
+  }
   function bringInMusic() {
     if (!landingReady || !enabled || track.paused || fadeStarted) return
     if (context && context.state !== "running") return
@@ -45,6 +89,7 @@
       }
     }
     fadeStarted = true
+    scheduleClosingFade()
     if (context && volume) {
       const now = context.currentTime
       volume.gain.setValueAtTime(0, now)
@@ -54,7 +99,8 @@
     const start = performance.now()
     function fade(now) {
       const progress = Math.max(0, Math.min(1, (now - start) / fadeDuration))
-      track.volume = musicLevel * progress
+      elementLevel = musicLevel * progress
+      track.volume = elementLevel * closingLevel()
       if (progress < 1) elementFade = requestAnimationFrame(fade)
     }
     elementFade = requestAnimationFrame(fade)
@@ -69,7 +115,8 @@
       const start = performance.now()
       function fade(now) {
         const progress = Math.max(
-          0, Math.min(1, (now - start) / crowdFadeDuration)
+          0,
+          Math.min(1, (now - start) / crowdFadeDuration)
         )
         crowd.volume = 1 - progress
         if (progress < 1) crowdFadeFrame = requestAnimationFrame(fade)
@@ -84,7 +131,9 @@
     button.setAttribute("aria-pressed", String(enabled))
     if (!enabled) button.title = "Activar Boss Battle Theme"
     else if (
-      landingReady && (track.paused || (context && context.state !== "running"))
+      landingReady &&
+      repeatTimer === null &&
+      (track.paused || (context && context.state !== "running"))
     )
       button.title = "La música sonará al interactuar. Pulsa para silenciar."
     else button.title = "Silenciar Boss Battle Theme"
@@ -97,14 +146,17 @@
       try {
         context = new Audio()
         volume = context.createGain()
+        closingGain = context.createGain()
         volume.gain.value = 0
         context
           .createMediaElementSource(track)
           .connect(volume)
+          .connect(closingGain)
           .connect(context.destination)
         context.addEventListener("statechange", () => {
           syncButton()
           bringInMusic()
+          if (context.state === "running") scheduleClosingFade()
         })
         return
       } catch {
@@ -114,7 +166,7 @@
     track.volume = 0
   }
   function startMusic() {
-    if (!enabled) return
+    if (!enabled || repeatTimer !== null || track.ended) return
     enableVolumeControl()
     if (context && context.state !== "running")
       void context.resume().catch(syncButton)
@@ -126,11 +178,8 @@
       .play()
       .then(() => {
         if (landingReady) bringInMusic()
-        else {
-          // Keep the gesture's playback permission, then discard the priming audio buffer.
-          track.pause()
-          track.load()
-        }
+        // Keep the gesture's playback permission and buffered opening for the landing.
+        else track.pause()
       })
       .catch((error) => {
         if (error.name !== "NotAllowedError" && error.name !== "AbortError")
@@ -192,18 +241,29 @@
       document.getElementById("entrance-steps")?.pause()
       if (fadeStarted) resumeAt = track.currentTime
       track.pause()
-      cancelAnimationFrame(elementFade)
-      if (volume && context) {
-        volume.gain.cancelScheduledValues(context.currentTime)
-        volume.gain.setValueAtTime(0, context.currentTime)
-      } else if (volumeInitialized) track.volume = 0
-      fadeStarted = false
+      silenceMusic()
     }
     syncButton()
   })
   track.addEventListener("play", syncButton)
   track.addEventListener("playing", bringInMusic)
   track.addEventListener("seeked", bringInMusic)
+  for (const event of ["playing", "seeked", "durationchange", "ratechange"])
+    track.addEventListener(event, scheduleClosingFade)
+  track.addEventListener("timeupdate", () => {
+    if (!context) scheduleClosingFade()
+  })
+  track.addEventListener("ended", () => {
+    silenceMusic()
+    resumeAt = 0
+    repeatTimer = window.setTimeout(() => {
+      repeatTimer = null
+      track.currentTime = 0
+      if (!atEntrance()) startMusic()
+      syncButton()
+    }, repeatDelay)
+    syncButton()
+  })
   track.addEventListener("pause", syncButton)
   window.addEventListener("pageshow", syncButton)
   syncButton()

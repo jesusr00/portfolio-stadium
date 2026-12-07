@@ -203,9 +203,15 @@ on the arena covers. All 250 cries ship with the app.
 Hover or activate a species to hear its cry. Browsers that block hover audio
 until the first interaction allow activation through the same button.
 
-The stadium entrance is available immediately. Opening the Poké Ball loads the
-drawn Pokémon's animation and cry and displays its portfolio URL. Live standings
-update the draw when an assignment or URL changes.
+The opening screen runs Pikachu, Charizard and Gengar in relay as the browser
+prepares the stadium, room artwork, music and assigned Pokémon. Each live
+assignment adds its animation, portrait and cry to the preload queue. Removing
+the last assignment cancels outstanding preloads for that species. Cached files
+can be reused if the species returns. The Poké Ball shows the drawn portfolio's
+URL and follows changes to both assignments and links.
+
+Boss Battle fades out over the last four seconds. After two seconds of silence,
+the track starts again with a two-second fade-in.
 
 Published portfolios can include a JPG, PNG, or WebP screenshot up to 5 MiB.
 The server resizes the image and stores it in PostgreSQL. The standings and voting

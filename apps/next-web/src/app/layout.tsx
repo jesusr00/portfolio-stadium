@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Script from "next/script"
+import { AnimationToggle } from "@/components/motion-preference"
 import { StadiumEntrance } from "@/components/stadium-entrance"
 import { Brand } from "@/components/brand"
 import { Navigation, ScrollToTop } from "@/components/navigation"
@@ -12,12 +13,31 @@ import "./entrance.css"
 
 export const dynamic = "force-dynamic"
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.AUTH_URL || "https://portfolio-stadium.jesusr00.online"
+  ),
   title: {
     default: "Portfolio Stadium · Liga Avangenio",
     template: "%s · Portfolio Stadium",
   },
   description:
     "La liga de porfolios de Avangenio. Inscribe tu proyecto, vota por tus favoritos y comparte feedback.",
+  openGraph: {
+    type: "website",
+    url: "./",
+    siteName: "Portfolio Stadium",
+    locale: "es_CU",
+    images: [
+      {
+        url: "/portfolio-stadium.jpg",
+        type: "image/jpeg",
+        width: 1200,
+        height: 630,
+        alt: "Portfolio Stadium, Liga Avangenio. Una Poké Ball flota sobre el podio iluminado del estadio.",
+      },
+    ],
+  },
+  twitter: { card: "summary_large_image" },
   icons: {
     icon: {
       url: "/favicon.svg?v=avangenio",
@@ -34,8 +54,9 @@ export default async function RootLayout({
 }) {
   const trainer = await currentTrainer()
   return (
-    <html lang="es" data-scroll-behavior="smooth">
+    <html lang="es" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className="stadium-app">
+        <Script src="/estadio/motion.js" strategy="beforeInteractive" />
         <ScrollToTop />
         <StadiumEntrance />
         <a className="skip" href="#contenido">
@@ -61,6 +82,7 @@ export default async function RootLayout({
                   <path d="M9 5.5 20 3v12.5a3.7 3.1 0 1 1-2-2.75V8.1l-7 1.6v8a3.7 3.1 0 1 1-2-2.75z" />
                 </svg>
               </button>
+              <AnimationToggle />
               {trainer ? (
                 <form className="account" action={logout}>
                   <span title={trainer.name}>{trainer.name}</span>
@@ -78,8 +100,7 @@ export default async function RootLayout({
         </header>
         <audio
           id="stadium-music"
-          src="/estadio/assets/music/boss-battle-theme.mp3"
-          loop
+          src="/estadio/assets/music/boss-battle-theme.m4a"
           preload="none"
         />
         <Script src="/estadio/music.js" strategy="beforeInteractive" />
