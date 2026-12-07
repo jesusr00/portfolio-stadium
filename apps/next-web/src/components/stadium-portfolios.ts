@@ -68,6 +68,19 @@ export function useStadiumPortfolios() {
   )
   const [failed, setFailed] = useState(false)
   useEffect(() => {
+    // A returning visitor may still have the previous viewer served by its worker.
+    if (navigator.serviceWorker?.controller) {
+      document.documentElement.dataset.stadiumMediaCache = "ready"
+      window.dispatchEvent(new Event("stadium:media-cache-ready"))
+      void navigator.serviceWorker
+        .getRegistration()
+        .then((registration) => {
+          const script = registration?.active?.scriptURL
+          if (script && new URL(script).pathname === "/stadium-media-sw.js")
+            return registration?.update()
+        })
+        .catch(() => {})
+    }
     function respond(event: MessageEvent) {
       const viewer = document.querySelector<HTMLIFrameElement>(
         "iframe.stadium-viewer"

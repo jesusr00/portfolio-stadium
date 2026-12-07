@@ -203,13 +203,9 @@ on the arena covers. All 250 cries ship with the app.
 Hover or activate a species to hear its cry. Browsers that block hover audio
 until the first interaction allow activation through the same button.
 
-The loading screen prepares the stadium, music and arena mascots, plus the
-portrait, animation and cry of each Pokémon currently assigned to a published
-portfolio. The Poké Ball draws from those same portfolios and shows the selected
-portfolio's URL. Live standings update the draw when an assignment or URL changes.
-An empty league still opens the stadium. On HTTPS or localhost the service worker
-caches selected files by content hash. Browsers without a service worker use HTTP
-caching. A failed download offers a retry.
+The stadium entrance is available immediately. Opening the Poké Ball loads the
+drawn Pokémon's animation and cry and displays its portfolio URL. Live standings
+update the draw when an assignment or URL changes.
 
 Published portfolios can include a JPG, PNG, or WebP screenshot up to 5 MiB.
 The server resizes the image and stores it in PostgreSQL. The standings and voting

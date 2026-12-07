@@ -253,31 +253,12 @@
     window.parent !== window &&
     Boolean(document.currentScript.src) &&
     /^https?:$/.test(location.protocol)
-  const mediaCacheReady = new Promise((resolve) => {
-    if (!embeddedViewer || !window.frameElement?.matches(".stadium-viewer")) {
-      resolve()
-      return
-    }
-    if (
-      window.parent.document.documentElement.dataset.stadiumMediaCache ===
-      "ready"
-    ) {
-      resolve()
-    } else {
-      window.parent.addEventListener("stadium:media-cache-ready", resolve, {
-        once: true,
-      })
-    }
-  })
-  // Cache compressed media. Only the upcoming and visible sprites need decoded images.
   const encounterFiles = new Map()
   function encounterFile(path, sprite) {
     const url = new URL(path, assetBase)
     if (!embeddedViewer && sprite) return Promise.resolve(url.href)
     if (encounterFiles.has(path)) return encounterFiles.get(path)
-    const file = mediaCacheReady.then(async () => {
-      if (usesPortfolios && encounterFiles.get(path) !== file)
-        throw new Error("Encounter is no longer assigned")
+    const file = (async () => {
       const response = await fetch(url, { cache: "force-cache" })
       if (!response.ok) throw new Error("Could not load " + url.pathname)
       const blob = await response.blob()
@@ -290,7 +271,7 @@
           (header[0] === 0xff && (header[1] & 0xe0) === 0xe0)
       if (!valid) throw new Error("Invalid encounter media: " + url.pathname)
       return sprite ? URL.createObjectURL(blob) : blob.arrayBuffer()
-    })
+    })()
     if (embeddedViewer) {
       encounterFiles.set(path, file)
       file.catch(() => {
@@ -299,17 +280,7 @@
     }
     return file
   }
-  let nextEncounter
-  function prepareNext() {
-    const entry = upcomingEntry()
-    if (!entry) {
-      nextEncounter = null
-      return
-    }
-    if (sameMedia(entry, nextEncounter?.entry)) {
-      nextEncounter.entry = entry
-      return
-    }
+  function loadEncounter(entry) {
     const image = encounterFile(entry.sprite, true)
       .then(async (src) => {
         const image = new Image()
@@ -319,14 +290,11 @@
       })
       .catch(() => null)
     const cry = encounterFile(entry.cry, false).catch(() => null)
-    nextEncounter = { entry, image, cry }
+    return { image, cry }
   }
   function sameMedia(a, b) {
     return a && b && a.name === b.name && a.sprite === b.sprite && a.cry === b.cry
   }
-  prepareNext()
-
-  let rosterRevision = 0
   function updatePortfolios(portfolios) {
     const byId = new Map()
     for (const item of portfolios) {
@@ -348,7 +316,6 @@
     }
     const updated = [...byId.values()].sort((a, b) => a.id.localeCompare(b.id))
     if (JSON.stringify(updated) === JSON.stringify(encounters)) return
-    rosterRevision++
     const assignedFiles = new Set(updated.flatMap(({ sprite, cry }) => [sprite, cry]))
     for (const [path, file] of encounterFiles) {
       if (assignedFiles.has(path)) continue
@@ -378,78 +345,17 @@
     } else if (!activeRelease) {
       clearStatus()
     }
-    prepareNext()
   }
-  const initialRoster = new Promise((resolve) => {
-    if (!usesPortfolios || !embeddedViewer) return resolve()
+  if (usesPortfolios && embeddedViewer) {
     window.addEventListener("message", (event) => {
       if (event.source !== window.parent || event.origin !== location.origin ||
         event.data?.type !== "stadium:portfolios" || !Array.isArray(event.data.portfolios))
         return
       updatePortfolios(event.data.portfolios)
-      resolve()
     })
     window.parent.postMessage("stadium:request-portfolios", location.origin)
-  })
+  }
 
-  function reportViewerError() {
-    if (
-      !embeddedViewer ||
-      document.documentElement.dataset.stadiumReady === "error"
-    )
-      return
-    document.documentElement.dataset.stadiumReady = "error"
-    window.parent.postMessage("stadium:viewer-error", location.origin)
-  }
-  async function announceReady() {
-    if (!embeddedViewer) return
-    await initialRoster
-    const revision = rosterRevision
-    const first = nextEncounter
-    const state = document.documentElement.dataset
-    const total = encounters.length + buttons.length + 2 + Number(Boolean(first))
-    let completed = 0
-    function advance() {
-      if (revision !== rosterRevision || state.stadiumReady === "error") return
-      const progress = ++completed / total
-      state.stadiumProgress = String(Math.floor(progress * 100))
-      window.parent.postMessage(
-        { type: "stadium:viewer-progress", progress },
-        location.origin
-      )
-    }
-    const queue = [...encounters]
-    async function preloadEncounters() {
-      while (queue.length && revision === rosterRevision) {
-        const { sprite, cry } = queue.shift()
-        await Promise.all([encounterFile(sprite, true), encounterFile(cry, false)])
-        advance()
-      }
-    }
-    try {
-      advance() // The render path or its CSS fallback has been initialized.
-      const arena = new Image()
-      arena.src = new URL("./assets/arena.webp", assetBase).href
-      await Promise.all([
-        arena.decode().then(advance),
-        ...buttons.map((button) =>
-          button.querySelector("img").decode().then(advance)
-        ),
-        first?.image.then((image) => {
-          if (!image) throw new Error("Could not decode the first encounter")
-          advance()
-        }),
-        ...Array.from({ length: 3 }, preloadEncounters),
-      ])
-      if (revision !== rosterRevision) return announceReady()
-      if (state.stadiumReady === "error") return
-      state.stadiumReady = "true"
-      window.parent.postMessage("stadium:viewer-ready", location.origin)
-    } catch {
-      if (revision !== rosterRevision) return announceReady()
-      reportViewerError()
-    }
-  }
   let activeRelease = null
   let audioContext
   let cryOutput
@@ -581,18 +487,17 @@
     if (activeRelease) return
     clearTimeout(finishTimer)
     clearStatus()
-    if (!nextEncounter) {
+    const entry = upcomingEntry()
+    if (!entry) {
       status.textContent = "Aún no hay porfolios en el estadio."
       return
     }
-    const { entry, image: sprite, cry } = nextEncounter
+    const { image: sprite, cry } = loadEncounter(entry)
     const release = { entry }
     activeRelease = release
     if (!reviewSelect) {
       remaining.pop()
       lastId = entry.id
-      nextEncounter = null
-      prepareNext()
     }
     const decoded = decodeCry(cry)
     const [image] = await Promise.all([sprite, switchFinished])
@@ -601,10 +506,6 @@
       finishSummon()
       status.textContent = "Vuelve a tocar el botón para otro encuentro."
       finishTimer = setTimeout(finishSummon, summonDuration)
-      if (reviewSelect) {
-        nextEncounter = null
-        prepareNext()
-      }
       return
     }
     // Draw the sprite's first frame so the portable demo can use the same asset offline.
@@ -637,10 +538,7 @@
     const position = document.getElementById("review-position")
     function preview(index) {
       finishSummon()
-      if (index !== reviewIndex) {
-        reviewIndex = index
-        prepareNext()
-      }
+      reviewIndex = index
       reviewSelect.selectedIndex = reviewIndex
       position.textContent = reviewIndex + 1 + " / " + encounters.length
       void summon()
@@ -732,8 +630,6 @@
   applyRequestedModel()
   if (!window.THREE) {
     showFallback()
-    reportViewerError()
-    announceReady()
     return
   }
   const T = window.THREE
@@ -747,7 +643,6 @@
     })
   } catch {
     showFallback()
-    announceReady()
     return
   }
   renderer.setClearColor(0x000000, 0)
@@ -1073,7 +968,6 @@
   changeShell()
   resize()
   field.classList.add("rendered")
-  announceReady()
   const observer = new ResizeObserver(resize)
   observer.observe(field)
   new IntersectionObserver(([entry]) => {

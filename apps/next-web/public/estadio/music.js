@@ -212,9 +212,7 @@
     startMusic()
     if (!event.detail?.walking) return
     const steps = document.getElementById("entrance-steps")
-    // Keep the trusted click for autoplay. The camera reads the playhead from
-    // the first decoded sample instead of seeking past a late first footfall.
-    if (steps) event.detail.footsteps = steps.play().then(() => steps, () => null)
+    if (steps) void steps.play().catch(() => {})
     if (crowd) {
       const source = context?.createMediaElementSource(crowd)
       if (source) {
