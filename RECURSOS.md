@@ -65,6 +65,8 @@ El relevo de la pantalla de carga usa los tiempos de los modelos originales. Cad
 
 La música de fondo en bucle es [Boss Battle Theme, de Cleyton Kauffman](https://opengameart.org/content/boss-battle-theme), publicada bajo CC0.
 
+En la portada, Pikachu reutiliza la carrera del relevo. Para su visita por el borde se renderizaron los clips originales `run` y `happy` en un WebP transparente de tres segundos. [Modelo de Pikachu de la colección de 06wj](https://06wj.github.io/pokemon/models/025/model.glb).
+
 ## Retratos y animaciones del marcador
 
 Las 200 especies activas tienen un retrato de Pokémon HOME de 512 × 512 píxeles, convertido a WebP sin pérdida. El marcador y el catálogo del escritorio comparten estas imágenes. [Retratos de Pokémon HOME en PokéAPI](https://github.com/PokeAPI/sprites/tree/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/pokemon/other/home)

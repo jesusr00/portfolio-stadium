@@ -6,6 +6,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { currentTrainer } from "@/lib/session"
 import { Icon } from "@/components/icon"
+import { VisitingPikachu } from "@/components/visiting-pikachu"
 
 const arenas = [
   {
@@ -70,6 +71,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const { error } = await searchParams
   return (
     <>
+      <VisitingPikachu />
       {error && (
         <p className="wrap" role="alert">
           No se pudo iniciar sesión. Vuelve a intentarlo.

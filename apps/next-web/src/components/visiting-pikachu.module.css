@@ -1,0 +1,45 @@
+.track {
+  position: fixed;
+  z-index: 1;
+  inset-inline: 0;
+  bottom: max(var(--space-3), env(safe-area-inset-bottom));
+  pointer-events: none;
+  user-select: none;
+  overflow: clip;
+}
+
+.track[data-side="right"] {
+  transform: scaleX(-1);
+}
+
+.runner {
+  display: block;
+  width: clamp(
+    calc(var(--target-size) * 2),
+    10vw,
+    calc(var(--target-size) * 3)
+  );
+  aspect-ratio: 7 / 5;
+  background: center / contain no-repeat;
+}
+
+.greeting {
+  display: block;
+  width: clamp(
+    calc(var(--target-size) * 3),
+    16vw,
+    calc(var(--target-size) * 4.5)
+  );
+  aspect-ratio: 12 / 11;
+}
+
+:global(html[data-motion-paused]) .track,
+:global(body:has(dialog[open])) .track {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    visibility: hidden;
+  }
+}
