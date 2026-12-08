@@ -505,9 +505,11 @@ footer > .league-footer > span {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+:where(.standings) :is(th, td, .rank-entry) {
+  padding: 0.65rem 0.8rem;
+}
 .standings th,
 .standings td {
-  padding: 0.65rem 0.8rem;
   border-bottom: 1px solid #394252;
 }
 .standings thead th:first-child {
@@ -519,9 +521,10 @@ footer > .league-footer > span {
   padding-inline-start: 0;
 }
 .standings th[scope="row"] {
+  padding: 0;
   overflow-wrap: anywhere;
 }
-.standings tr[data-entry] > :last-child {
+.standings .rank-entry {
   padding-inline-end: clamp(0.75rem, 1.5vw, 1.5rem);
 }
 /* Keep both playback controls and the account action within narrow headers. */
@@ -567,8 +570,7 @@ footer > .league-footer > span {
   border-radius: 4px;
 }
 @media (max-width: 600px) {
-  .standings th,
-  .standings td {
+  :where(.standings) :is(th, td, .rank-entry) {
     padding-inline: 0.25rem;
   }
   .rank-species {
@@ -611,20 +613,19 @@ footer > .league-footer > span {
 }
 
 .rank-entry {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: clamp(1rem, 2cqw, 2rem);
-}
-.standings tr[data-entry] {
-  position: relative;
-  isolation: isolate;
 }
 .rank-portfolio-link::after {
   content: "";
   position: absolute;
   inset: 0;
 }
-.standings :is(.rank-species, .rate-toggle, .news-badge, .preview-trigger) {
+.rank-entry :is(.rate-toggle, .news-badge, .preview-trigger),
+.rank-portfolio small {
   position: relative;
   z-index: 1;
 }
@@ -649,7 +650,8 @@ footer > .league-footer > span {
   text-underline-offset: 0.2em;
   overflow-wrap: anywhere;
 }
-.rank-portfolio-link:is(:hover, :focus-visible) ~ small {
+.rank-portfolio-link:is(:hover, :focus-visible) ~ small,
+.rank-portfolio small:hover {
   color: var(--yellow);
 }
 .rank-preview {

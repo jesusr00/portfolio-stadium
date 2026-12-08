@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState, type MouseEvent } from "react"
 import { linkOpenHandlers } from "@/lib/link-open"
 import { ExpandablePreview } from "./expandable-preview"
 
@@ -27,6 +27,11 @@ export function PortfolioLink({
     ? [base, base + "&source=og"]
     : [base + "&source=og"]
   const src = sources.find((item) => !failed.includes(item))
+  const link = useRef<HTMLAnchorElement>(null)
+  function openFromAddress(event: MouseEvent<HTMLElement>) {
+    if (event.button > 1 || window.getSelection()?.isCollapsed === false) return
+    link.current?.click()
+  }
   return (
     <div className="rank-portfolio">
       {src ? (
@@ -44,6 +49,7 @@ export function PortfolioLink({
         </span>
       )}
       <a
+        ref={link}
         className="rank-portfolio-link"
         href={entry.url}
         target="_blank"
@@ -53,7 +59,7 @@ export function PortfolioLink({
         <strong>{entry.name}</strong>
         {isOwn && <span className="own-portfolio">Tu porfolio</span>}
       </a>
-      <small>
+      <small onClick={openFromAddress} onAuxClick={openFromAddress}>
         {entry.url.replace(/^https?:\/\//i, "")}
         {"\u00a0"}
         <span aria-hidden="true">↗</span>
