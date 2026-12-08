@@ -23,7 +23,6 @@ export default async function VotingPage() {
     >
       <LeagueStandings
         initial={initial}
-        organizer={false}
         viewerId={trainer.id}
         initialRatings={ratings}
       />

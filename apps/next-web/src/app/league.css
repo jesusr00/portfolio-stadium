@@ -488,9 +488,6 @@ footer > .league-footer > span {
   container-type: inline-size;
   overflow-x: auto;
 }
-.scores-scroll + .secondary {
-  margin-top: 20px;
-}
 .standings table {
   table-layout: fixed;
   width: 100%;
@@ -993,4 +990,59 @@ footer > .league-footer > span {
   .rank-species img {
     max-width: 100%;
   }
+}
+
+.admin-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+.admin-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 1.5rem;
+}
+.admin-summary > div {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: var(--space-3);
+}
+.admin-summary dt {
+  color: var(--soft);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+.admin-summary dd {
+  margin: var(--space-1) 0 0;
+  font-family: var(--display);
+  font-size: 2rem;
+}
+.admin-scores {
+  overflow-x: auto;
+}
+.admin-scores table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.admin-scores th,
+.admin-scores td {
+  padding: 0.65rem 0.8rem;
+  border-bottom: 1px solid #394252;
+}
+.admin-scores :is(thead th, td) {
+  white-space: nowrap;
+}
+.admin-scores thead th {
+  color: var(--soft);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+.admin-scores th[scope="row"] {
+  min-width: 10rem;
+  overflow-wrap: anywhere;
 }

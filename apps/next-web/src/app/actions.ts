@@ -7,7 +7,6 @@ import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import {
   addFeedback,
-  closeCompetition,
   editFeedback,
   putPortfolio,
   ratePortfolio,
@@ -121,14 +120,6 @@ export async function saveRating(form: FormData) {
     myRatings(trainer.id),
   ])
   return { result, snapshot, ratings }
-}
-
-export async function finishCompetition(form: FormData) {
-  const trainer = await requireTrainer("/my-portfolio")
-  if (form.get("confirmed") !== "yes" || !(await closeCompetition(trainer.id)))
-    redirect("/")
-  revalidatePath("/", "layout")
-  redirect("/")
 }
 
 export async function updateComment(

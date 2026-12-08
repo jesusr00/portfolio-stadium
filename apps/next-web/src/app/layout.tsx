@@ -7,6 +7,7 @@ import { Brand } from "@/components/brand"
 import { Navigation, ScrollToTop } from "@/components/navigation"
 import { SignInButton } from "@/components/sign-in-button"
 import { currentTrainer } from "@/lib/session"
+import { isOrganizer } from "@workspace/db/organizer"
 import { login, logout } from "./actions"
 import "../../public/estadio/stadium.css"
 import "./league.css"
@@ -54,6 +55,7 @@ export default async function RootLayout({
   children: React.ReactNode
 }) {
   const trainer = await currentTrainer()
+  const organizer = trainer ? await isOrganizer(trainer.id) : false
   return (
     <html lang="es" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className="stadium-app">
@@ -68,7 +70,7 @@ export default async function RootLayout({
             className={`wrap top-inner ${trainer ? "league-nav" : "guest-header"}`}
           >
             <Brand />
-            {trainer && <Navigation />}
+            {trainer && <Navigation organizer={organizer} />}
             <div className="header-actions">
               <PlaybackTooltip id="music-help" label="Silenciar música">
                 <button

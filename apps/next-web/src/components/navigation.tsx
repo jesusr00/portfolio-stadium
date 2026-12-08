@@ -10,6 +10,7 @@ const pages = [
   ["/vote", "Votación"],
   ["/feedback", "Dar feedback"],
 ]
+const organizerPage = ["/admin", "Admin"]
 
 export function ScrollToTop() {
   const pathname = usePathname()
@@ -21,11 +22,12 @@ export function ScrollToTop() {
   return null
 }
 
-export function Navigation() {
+export function Navigation({ organizer }: { organizer: boolean }) {
   const current = usePathname()
+  const links = organizer ? [...pages, organizerPage] : pages
   return (
     <nav aria-label="Navegación principal">
-      {pages.map(([href, label]) => (
+      {links.map(([href, label]) => (
         <Link
           key={href}
           href={href}
