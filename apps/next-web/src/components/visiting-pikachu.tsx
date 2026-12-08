@@ -64,7 +64,7 @@ export function VisitingPikachu() {
           preload(greeting.src, { as: "image", type: "image/webp" })
         timer = window.setTimeout(
           appear,
-          first ? between(3500, 6500) : between(22000, 42000)
+          first ? between(3500, 6500) : between(10000, 22000)
         )
       }
     }
