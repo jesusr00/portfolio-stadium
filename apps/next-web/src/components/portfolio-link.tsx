@@ -2,6 +2,7 @@
 
 import Image from "next/image"
 import { useState } from "react"
+import { linkOpenHandlers } from "@/lib/link-open"
 
 type Portfolio = {
   id: string
@@ -32,10 +33,7 @@ export function PortfolioLink({
       href={entry.url}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={onOpen}
-      onAuxClick={(event) => {
-        if (event.button === 1) onOpen?.()
-      }}
+      {...(onOpen && linkOpenHandlers(onOpen))}
     >
       {src ? (
         <Image

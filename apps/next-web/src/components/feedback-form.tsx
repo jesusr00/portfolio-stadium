@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useState } from "react"
 import { sendFeedback, updateComment } from "@/app/actions"
 import { markPortfolioNewsSeen } from "@/app/portfolio-news-actions"
+import { linkOpenHandlers } from "@/lib/link-open"
 
 type Entry = { id: string; name: string; url: string }
 
@@ -83,10 +84,7 @@ function FeedbackFields({
           href={entry.url}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => void markPortfolioNewsSeen(entry.id)}
-          onAuxClick={(event) => {
-            if (event.button === 1) void markPortfolioNewsSeen(entry.id)
-          }}
+          {...linkOpenHandlers(() => void markPortfolioNewsSeen(entry.id))}
         >
           Visitar el porfolio de {entry.name} ↗
         </a>

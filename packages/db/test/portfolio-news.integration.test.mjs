@@ -67,6 +67,16 @@ test(
     assert.equal(second.body, "Otro cambio")
     assert.notEqual(second.id, first.id)
 
+    await t.test(
+      "keeps a newer note after a click on the old one",
+      async () => {
+        const shown = await newsFor(viewer)
+        assert.equal(await publishNews(owner, "Más reciente"), "published")
+        await markNewsSeen(viewer, owner, shown.id)
+        assert.equal((await newsFor(viewer)).body, "Más reciente")
+      }
+    )
+
     await t.test("ignores a view that races a republish", async () => {
       const writer = await pool.connect()
       let viewing

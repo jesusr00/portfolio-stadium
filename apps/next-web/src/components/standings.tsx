@@ -132,7 +132,7 @@ export function LeagueStandings({
 
   function markNewsSeen(ownerId: string, newsId: string) {
     setOpenedNews((current) => [...current, newsId])
-    void markPortfolioNewsSeen(ownerId).catch(() =>
+    void markPortfolioNewsSeen(ownerId, newsId).catch(() =>
       setOpenedNews((current) => current.filter((id) => id !== newsId))
     )
   }

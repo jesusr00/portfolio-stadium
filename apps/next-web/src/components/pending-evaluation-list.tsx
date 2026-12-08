@@ -4,6 +4,8 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
 import type { pendingEvaluations } from "@workspace/db/league"
+import { markPortfolioNewsSeen } from "@/app/portfolio-news-actions"
+import { linkOpenHandlers } from "@/lib/link-open"
 import { observeScoreboard } from "./stadium-portfolios"
 import styles from "./pending-evaluations.module.css"
 
@@ -86,6 +88,7 @@ export function PendingEvaluationList({
               href={entry.url}
               target="_blank"
               rel="noopener noreferrer"
+              {...linkOpenHandlers(() => void markPortfolioNewsSeen(entry.id))}
             >
               <strong>{entry.name}</strong>
               <small>

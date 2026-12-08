@@ -37,8 +37,13 @@ export async function publishPortfolioNews(
   }
 }
 
-export async function markPortfolioNewsSeen(ownerId: string) {
+// Without `newsId`, marks whatever note the owner has now.
+export async function markPortfolioNewsSeen(ownerId: string, newsId?: string) {
   const trainer = await currentTrainer()
-  if (trainer && uuidPattern.test(ownerId))
-    await markNewsSeen(trainer.id, ownerId.toLowerCase())
+  if (
+    trainer &&
+    uuidPattern.test(ownerId) &&
+    (newsId === undefined || uuidPattern.test(newsId))
+  )
+    await markNewsSeen(trainer.id, ownerId.toLowerCase(), newsId?.toLowerCase())
 }
