@@ -1,6 +1,7 @@
 "use client"
 
 import { useSyncExternalStore } from "react"
+import { PlaybackTooltip } from "./playback-tooltip"
 
 interface StadiumMotion extends EventTarget {
   readonly matches: boolean
@@ -46,25 +47,29 @@ export function useAnimationsPaused() {
 export function AnimationToggle() {
   const preference = useMotionPreference()
   const playing = preference === "playing"
-  const title =
+  const label =
     preference === "reduced"
-      ? "Animaciones pausadas por la preferencia de movimiento reducido del dispositivo"
+      ? "Movimiento reducido del dispositivo"
       : playing
-        ? "Pausar animaciones"
+        ? "Silenciar animaciones"
         : "Reanudar animaciones"
   return (
-    <button
-      className="animation-toggle"
-      type="button"
-      aria-label="Animaciones del estadio"
-      aria-pressed={playing}
-      title={title}
-      disabled={preference === "reduced"}
-      onClick={() => window.stadiumMotion?.setPaused(playing)}
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-        <path d={playing ? "M6 4h4v16H6zm8 0h4v16h-4z" : "M8 4v16l12-8z"} />
-      </svg>
-    </button>
+    <PlaybackTooltip id="animation-help" label={label}>
+      <button
+        className="animation-toggle"
+        type="button"
+        aria-label="Animaciones del estadio"
+        aria-pressed={playing}
+        aria-describedby="animation-help"
+        aria-disabled={preference === "reduced" || undefined}
+        onClick={() => {
+          if (preference !== "reduced") window.stadiumMotion?.setPaused(playing)
+        }}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+          <path d={playing ? "M6 4h4v16H6zm8 0h4v16h-4z" : "M8 4v16l12-8z"} />
+        </svg>
+      </button>
+    </PlaybackTooltip>
   )
 }

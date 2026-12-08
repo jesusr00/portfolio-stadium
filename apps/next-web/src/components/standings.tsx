@@ -22,17 +22,22 @@ const votingClosedMessage = "La votación ha cerrado."
 
 export function LeagueStandings({
   initial,
+  liveEntryLimit,
   organizer,
   viewerId,
   initialRatings,
 }: {
   initial: Standings
+  liveEntryLimit?: number
   organizer: boolean
   viewerId?: string
   initialRatings: { recipientId: string; stars: number }[]
 }) {
   const router = useRouter()
   const [snapshot, setSnapshot] = useState(initial)
+  const limit = snapshot.closed ? undefined : liveEntryLimit
+  const visibleEntries =
+    limit === undefined ? snapshot.entries : snapshot.entries.slice(0, limit)
   const [stale, setStale] = useState(false)
   const paused = useAnimationsPaused()
   const [audioError, setAudioError] = useState(false)
@@ -183,8 +188,10 @@ export function LeagueStandings({
       )}
       {snapshot.entries.length > 0 && (
         <p className="rank-hint">
-          Los porfolios se muestran al azar. Pulsa un Pokémon o pasa el cursor
-          para escuchar su grito.
+          {limit === undefined
+            ? "Los porfolios se muestran al azar."
+            : `Se muestran hasta ${limit} porfolios al azar.`}{" "}
+          Pulsa un Pokémon o pasa el cursor para escuchar su grito.
         </p>
       )}
       {!snapshot.closed &&
@@ -214,7 +221,7 @@ export function LeagueStandings({
               </tr>
             </thead>
             <tbody>
-              {snapshot.entries.map((entry) => {
+              {visibleEntries.map((entry) => {
                 const stars =
                   ratings.find((rating) => rating.recipientId === entry.id)
                     ?.stars ?? 0

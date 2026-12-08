@@ -83,8 +83,11 @@ async function openMediaCache() {
 
 let environment: ReturnType<typeof openMediaCache> | undefined
 
-export function useStadiumMedia() {
+export function useStadiumMedia(trainerId?: string) {
   const { portfolios, failed } = useStadiumPortfolios()
+  const companionSprite = portfolios?.find(
+    (entry) => entry.id === trainerId
+  )?.sprite
   // Changes to a portfolio URL don't invalidate already prepared Pokémon media.
   const selection = useMemo(
     () =>
@@ -138,7 +141,8 @@ export function useStadiumMedia() {
       const files = selectStadiumMedia(
         manifest.files,
         selected ? selected.split("\n") : [],
-        window.matchMedia("(max-aspect-ratio: 1137/1000)").matches
+        window.matchMedia("(max-aspect-ratio: 1137/1000)").matches,
+        companionSprite
       )
       queue.current(files)
     }
@@ -151,6 +155,6 @@ export function useStadiumMedia() {
     return () => {
       active = false
     }
-  }, [selection])
+  }, [selection, companionSprite])
   return failed ? { ...initial, failed: true } : pack
 }

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm"
+import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm"
 
 import { rankingPokemon } from "./rank-pokemon.ts"
 import { getDb } from "./index.ts"
@@ -135,6 +135,23 @@ export async function myRatings(voterId: string) {
     .select({ recipientId: ratings.recipientId, stars: ratings.stars })
     .from(ratings)
     .where(eq(ratings.voterId, voterId))
+}
+
+export async function pendingEvaluations(voterId: string) {
+  return getDb()
+    .select({ id: portfolios.ownerId, name: displayName, url: portfolios.url })
+    .from(portfolios)
+    .innerJoin(trainers, eq(trainers.id, portfolios.ownerId))
+    .leftJoin(
+      ratings,
+      and(
+        eq(ratings.recipientId, portfolios.ownerId),
+        eq(ratings.voterId, voterId)
+      )
+    )
+    .where(and(ne(portfolios.ownerId, voterId), isNull(ratings.voterId)))
+    .orderBy(sql`random()`)
+    .limit(5)
 }
 
 export async function ratePortfolio(

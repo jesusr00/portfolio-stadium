@@ -1,7 +1,12 @@
-import { findPortfolio, receivedFeedback, isClosed } from "@workspace/db/league"
-import { ArenaPage } from "@/components/arena-page"
+import {
+  findPortfolio,
+  receivedFeedback,
+  standings,
+} from "@workspace/db/league"
 import { requireTrainer } from "@/lib/session"
 import { PortfolioEditor } from "@/components/portfolio-editor"
+import { MyPortfolioCompanion } from "@/components/my-portfolio-companion"
+import { PendingEvaluations } from "@/components/pending-evaluations"
 
 export const metadata = { title: "Mi porfolio" }
 export default async function MyPortfolio({
@@ -9,22 +14,22 @@ export default async function MyPortfolio({
 }: PageProps<"/my-portfolio">) {
   const trainer = await requireTrainer("/my-portfolio")
   const query = await searchParams
-  const [entry, comments, closed] = await Promise.all([
+  const [entry, comments, league] = await Promise.all([
     findPortfolio(trainer.id),
     receivedFeedback(trainer.id),
-    isClosed(),
+    standings(),
   ])
+  const { closed } = league
+  const pokemon =
+    league.entries.find((row) => row.id === trainer.id)?.media ?? null
   return (
-    <ArenaPage
-      theme="electric"
-      title="Mi porfolio"
-      intro={
-        closed
-          ? "Consulta tu inscripción y el feedback que recibiste."
-          : "Inscribe tu porfolio y lee los comentarios de tus compañeros."
-      }
-    >
-      <div className="league-columns">
+    <div className="league-page electric">
+      <MyPortfolioCompanion
+        ownerId={trainer.id}
+        initial={pokemon}
+        closed={closed}
+      />
+      <div className="wrap page-content league-columns">
         <PortfolioEditor
           key={entry?.previewVersion ?? "new"}
           trainer={trainer}
@@ -32,6 +37,7 @@ export default async function MyPortfolio({
           closed={closed}
           saved={query.guardado === "1"}
         />
+        <PendingEvaluations trainerId={trainer.id} closed={closed} />
         <section className="league-panel inbox" aria-labelledby="inbox-title">
           <h2 id="inbox-title">Feedback recibido</h2>
           {comments.length ? (
@@ -64,6 +70,6 @@ export default async function MyPortfolio({
           )}
         </section>
       </div>
-    </ArenaPage>
+    </div>
   )
 }

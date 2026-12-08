@@ -1,3 +1,5 @@
+import { isPokemonHabitatImage, pokemonHabitat } from "./pokemon-habitat.ts"
+
 type Files = Record<string, [number, string]>
 
 const root = "/estadio/assets/"
@@ -32,20 +34,35 @@ const shared = new Set(
 const poster = root + "coliseo-3d.webp"
 const verticalPoster = root + "coliseo-3d-vertical.webp"
 const leagueMedia = /^\/estadio\/assets\/(league|cries|ranks)\//
+const companionModel = /^\/estadio\/assets\/companions\/[a-z0-9-]+\.glb$/
+const companionViewer = [
+  root + "vendor/draco/draco_wasm_wrapper.js",
+  root + "vendor/draco/draco_decoder.wasm",
+]
+
+export function companionModelUrl(sprite: string) {
+  const match = /^\/estadio\/assets\/league\/([a-z0-9-]+)\.webp$/.exec(sprite)
+  if (!match) throw new Error("Unknown companion sprite: " + sprite)
+  return root + "companions/" + match[1] + ".glb"
+}
 
 export function isStadiumMedia(path: string) {
   return (
     shared.has(path) ||
     path === poster ||
     path === verticalPoster ||
-    leagueMedia.test(path)
+    leagueMedia.test(path) ||
+    companionModel.test(path) ||
+    isPokemonHabitatImage(path) ||
+    companionViewer.includes(path)
   )
 }
 
 export function selectStadiumMedia(
   files: Files,
   assigned: readonly string[],
-  vertical: boolean
+  vertical: boolean,
+  companionSprite?: string
 ): Files {
   const background = vertical ? verticalPoster : poster
   const selected: Files = Object.fromEntries(
@@ -53,6 +70,15 @@ export function selectStadiumMedia(
       ([path]) => shared.has(path) || path === background
     )
   )
+  if (companionSprite) {
+    const model = companionModelUrl(companionSprite)
+    const habitat = pokemonHabitat(companionSprite)
+    for (const path of [model, habitat.image, ...companionViewer]) {
+      if (!Object.hasOwn(files, path))
+        throw new Error("Companion media missing from manifest: " + path)
+      selected[path] = files[path]
+    }
+  }
   for (const path of assigned) {
     if (!leagueMedia.test(path) || !Object.hasOwn(files, path))
       throw new Error("Assigned media missing from manifest: " + path)

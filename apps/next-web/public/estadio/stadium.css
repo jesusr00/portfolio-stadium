@@ -151,6 +151,47 @@ svg {
   color: #c3c9d2;
   background: #171b26;
 }
+.playback-control {
+  display: inline-flex;
+  position: relative;
+  flex: none;
+}
+.playback-tooltip {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + var(--space-2));
+  left: 50%;
+  transform: translateX(-50%);
+  visibility: hidden;
+  width: max-content;
+  max-width: calc(var(--target-size) * 4);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--space-1);
+  background: var(--panel);
+  color: var(--text);
+  font-size: var(--space-3);
+  font-family: var(--mono);
+  line-height: 1.4;
+  text-align: center;
+}
+/* Keep the hint open while the pointer crosses the gap below the button. */
+.playback-tooltip::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-2) - 1px) 0 100%;
+}
+.playback-control:not([data-dismissed]):has(button:focus-visible) .playback-tooltip {
+  visibility: visible;
+}
+@media (hover: hover) {
+  .playback-control:not([data-dismissed]):hover .playback-tooltip {
+    visibility: visible;
+  }
+}
+.animation-toggle[aria-disabled="true"] {
+  cursor: default;
+}
 :is(.music-toggle, .animation-toggle) svg {
   width: 19px;
   height: 19px;

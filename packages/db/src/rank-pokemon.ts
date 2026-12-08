@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 
-// Private league order, from the weakest species to the strongest.
-const species = `
+// The original strength order also supplies the draw keys for existing leagues.
+const historicalSpecies = `
   Pidgey Rattata Caterpie Weedle Magikarp Wurmple Bidoof Zigzagoon
   Lillipup Poochyena Starly Hoothoot Hoppip Metapod Kakuna Oddish Zubat
   Diglett Exeggcute Poliwag Wooper Seedot Lotad Pichu Togepi
@@ -37,10 +37,28 @@ const species = `
   Uxie Mesprit Azelf Tornadus Thundurus Landorus Keldeo Meloetta Victini
   Genesect Latias Latios Celebi Jirachi Mew Deoxys Heatran Cresselia Lugia
   Ho-Oh Darkrai Regigigas Groudon Kyogre Reshiram Zekrom Kyurem Mewtwo
-  Rayquaza Palkia Dialga Giratina Arceus
+  Rayquaza Palkia Dialga Giratina
 `
   .trim()
   .split(/\s+/)
+
+const retired = new Set(
+  `Staravia Pidgeotto Raticate Linoone Mightyena Noctowl Skiploom Luxio
+   Flaaffy Nuzleaf Wingull Lombre Kirlia Golbat Graveler Machoke Kadabra
+   Poliwhirl Togetic Bayleef Grotle Servine Quilava Combusken Monferno
+   Pignite Croconaw Marshtomp Prinplup Dewott Jumpluff Pelipper Golduck
+   Primeape Magneton Seadra Electrode Dodrio Piloswine Wigglytuff Electabuzz
+   Magmar Poliwrath Tentacruel Exeggutor Ursaring Tauros Gabite Pupitar`.split(
+    /\s+/
+  )
+)
+const species = historicalSpecies.filter((name) => !retired.has(name))
+const activeRank = new Map(species.map((name, rank) => [name, rank]))
+// A retired historical slot resolves to the closest surviving species below it.
+const rankAtSlot: number[] = []
+for (const name of historicalSpecies) {
+  rankAtSlot.push(activeRank.get(name) ?? rankAtSlot[rankAtSlot.length - 1])
+}
 
 const stadiumCries = new Set(
   `
@@ -65,32 +83,68 @@ function badgeMedia(name: string) {
 
 function seededOrder(candidates: readonly string[], seed: string) {
   return candidates
-    .map((name, index) => ({
+    .map((name) => ({
       name,
-      index,
       key: createHash("sha256")
         .update(seed + ":" + name)
         .digest(),
     }))
     .sort((a, b) => a.key.compare(b.key))
+    .map(({ name }) => name)
 }
 
-// Pair the two shuffled halves, then append the one unpaired species.
-// The league's permanent seed keeps each slot stable as the field grows.
+// Keep each old draw in its original slot if it still belongs to this half.
+// Fill only vacated slots from the same seed, including survivors from the old tail.
+function provisionalHalf(previous: string[], active: string[], seed: string) {
+  const slots = seededOrder(previous, seed).slice(0, active.length)
+  const eligible = new Set(active)
+  const held = new Set(slots)
+  const replacements = seededOrder(
+    active.filter((name) => !held.has(name)),
+    seed
+  )
+  let next = 0
+  return slots.map((name) => (eligible.has(name) ? name : replacements[next++]))
+}
+
 function provisionalDeck(seed: string) {
-  const candidates = species.slice(0, -1)
-  const middle = Math.ceil(candidates.length / 2)
-  const shuffled = seededOrder(candidates, seed)
-  const lower = shuffled.filter(({ index }) => index < middle)
-  const upper = shuffled.filter(({ index }) => index >= middle)
+  const oldMiddle = Math.ceil(historicalSpecies.length / 2)
+  const middle = Math.ceil(species.length / 2)
+  const lower = provisionalHalf(
+    historicalSpecies.slice(0, oldMiddle),
+    species.slice(0, middle),
+    seed
+  )
+  const upper = provisionalHalf(
+    historicalSpecies.slice(oldMiddle),
+    species.slice(middle),
+    seed
+  )
   const lowerFirst = (parseInt(seed.slice(-2), 16) & 1) === 0
-  const deck: string[] = []
-  for (let i = 0; i < upper.length; i++) {
-    if (lowerFirst) deck.push(lower[i].name, upper[i].name)
-    else deck.push(upper[i].name, lower[i].name)
-  }
-  deck.push(lower[lower.length - 1].name)
+  const deck = upper.flatMap((name, i) =>
+    lowerFirst ? [lower[i], name] : [name, lower[i]]
+  )
+  if (lower.length > upper.length) deck.push(lower[lower.length - 1])
   return deck
+}
+
+// Existing ranked leagues draw the leader from a band in the original 250 slots.
+function championRank(last: number, seed: string) {
+  const oldTop = historicalSpecies.length
+  const bandSize = Math.ceil((oldTop + 1) / Math.max(2, last + 1))
+  const bandStart = oldTop + 1 - bandSize
+  const band = [...historicalSpecies.slice(bandStart), "Arceus"]
+  const winner = seededOrder(band, seed)[0]
+  const rank = activeRank.get(winner)
+  const middle = Math.floor(species.length / 2)
+  if (rank !== undefined && rank >= middle) return rank
+
+  const runnerUp = last > 0 ? Math.round((oldTop * (last - 1)) / last) : -1
+  const start = Math.min(oldTop - 1, Math.max(bandStart, runnerUp + 1))
+  const eligible = historicalSpecies
+    .slice(start)
+    .filter((name) => (activeRank.get(name) ?? -1) >= middle)
+  return activeRank.get(seededOrder(eligible, seed)[0])!
 }
 
 // The database supplies registration numbers in private standings order.
@@ -103,19 +157,17 @@ export function rankingPokemon(
     const deck = provisionalDeck(draw.seed)
     return registrations.map((n) => badgeMedia(deck[(n - 1) % deck.length]))
   }
-  const strongest = species.length - 1
-  const last = Math.min(registrations.length - 1, strongest)
-  // With three places the leader draws from the top third, with ten from
-  // the top tenth. Use the same draw when a different portfolio takes first.
-  const bandSize = Math.ceil(species.length / Math.max(2, last + 1))
-  const bandStart = species.length - bandSize
-  const champion =
-    bandStart + seededOrder(species.slice(bandStart), draw.seed)[0].index
+  const last = Math.min(registrations.length, species.length) - 1
+  // Leave one distinct badge available for each remaining position.
+  let current = Math.max(last, championRank(last, draw.seed))
   return registrations.map((_, rank) => {
-    if (rank === 0) return badgeMedia(species[champion])
-    const spaced = Math.round((strongest * (last - rank)) / last)
-    // Keep existing lower slots wherever possible, leaving room for every rank.
-    const index = Math.max(0, Math.min(spaced, champion - rank))
-    return badgeMedia(species[index])
+    if (rank > last) return badgeMedia(species[0])
+    if (rank > 0) {
+      const spaced = Math.round(
+        (historicalSpecies.length * (last - rank)) / last
+      )
+      current = Math.max(last - rank, Math.min(current - 1, rankAtSlot[spaced]))
+    }
+    return badgeMedia(species[current])
   })
 }

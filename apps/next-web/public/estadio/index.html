@@ -59,12 +59,15 @@
           <span>PORTFOLIO <b>STADIUM</b></span>
         </a>
         <div class="header-actions">
-          <button id="music-toggle" class="music-toggle" type="button" aria-label="Música de fondo" aria-pressed="true" title="Silenciar Boss Battle Theme">
-                <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-                  <path d="M9 5.5 20 3v12.5a3.7 3.1 0 1 1-2-2.75V8.1l-7 1.6v8a3.7 3.1 0 1 1-2-2.75z"/>
-                </svg>
-              </button>
-        <button type="button" class="primary" id="access-button">Iniciar sesión</button>
+          <span class="playback-control">
+            <button id="music-toggle" class="music-toggle" type="button" aria-label="Música de fondo" aria-pressed="true" aria-describedby="music-help">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                <path d="M9 5.5 20 3v12.5a3.7 3.1 0 1 1-2-2.75V8.1l-7 1.6v8a3.7 3.1 0 1 1-2-2.75z"/>
+              </svg>
+            </button>
+            <span class="playback-tooltip" role="tooltip" id="music-help">Silenciar música</span>
+          </span>
+          <button type="button" class="primary" id="access-button">Iniciar sesión</button>
         </div>
       </div>
     </header>

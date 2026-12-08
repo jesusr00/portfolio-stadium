@@ -41,7 +41,7 @@ curl --fail --silent --show-error --noproxy 127.0.0.1 --max-time 10 "http://127.
     import { readFileSync } from "node:fs"
     const { entries } = JSON.parse(readFileSync(0, "utf8"))
     const species = new Set(entries.map(entry => entry.pokemon))
-    console.log(`Standings: ${entries.length} portfolios, ${species.size} species, Arceus present: ${species.has("Arceus")}`)
+    console.log(`Standings: ${entries.length} portfolios, ${species.size} species`)
   '
 curl --fail --silent --show-error --noproxy 127.0.0.1 --max-time 10 "http://127.0.0.1:${ASTRO_HOST_PORT:-4321}/" >/dev/null
 

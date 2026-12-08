@@ -318,9 +318,16 @@ footer > .league-footer > span {
 .editor .panel-actions {
   margin-top: 22px;
 }
+.portfolio-actions {
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
 .editor > .inline-link {
   display: table;
   margin-top: 18px;
+}
+.league-columns > .inbox {
+  grid-column: 1 / -1;
 }
 .league-columns {
   display: grid;

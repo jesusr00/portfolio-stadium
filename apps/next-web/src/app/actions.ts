@@ -116,6 +116,7 @@ export async function saveRating(form: FormData) {
         value === "remove" ? null : Number(value)
       )
     : "invalid"
+  if (result === "saved") revalidatePath("/my-portfolio")
   const [snapshot, ratings] = await Promise.all([
     standings(),
     myRatings(trainer.id),
