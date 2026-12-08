@@ -6,7 +6,7 @@ export async function GET(request: Request) {
     ? await currentTrainer()
     : null
   const [snapshot, ratings] = await Promise.all([
-    standings(),
+    standings(viewer?.id),
     viewer ? myRatings(viewer.id) : undefined,
   ])
   return Response.json(

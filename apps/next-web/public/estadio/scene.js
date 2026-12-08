@@ -504,6 +504,14 @@
     }, 6000)
   }
   portfolioLink.addEventListener("blur", dismissLinkLater)
+  // Lets the league record that this portfolio's news was opened.
+  function reportOpened(event) {
+    if (event.type === "auxclick" && event.button !== 1) return
+    if (embeddedViewer && shownPortfolio)
+      window.parent.postMessage({ type: "stadium:portfolio-opened", id: shownPortfolio.id }, location.origin)
+  }
+  portfolioLink.addEventListener("click", reportOpened)
+  portfolioLink.addEventListener("auxclick", reportOpened)
   portfolioLink.addEventListener("pointerleave", dismissLinkLater)
   function finishSummon(keepLink = false) {
     clearTimeout(finishTimer)

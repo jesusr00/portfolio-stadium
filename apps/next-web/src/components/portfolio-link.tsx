@@ -2,6 +2,7 @@
 
 import Image from "next/image"
 import { useState } from "react"
+import { linkOpenHandlers } from "@/lib/link-open"
 
 type Portfolio = {
   id: string
@@ -14,9 +15,11 @@ type Portfolio = {
 export function PortfolioLink({
   entry,
   isOwn,
+  onOpen,
 }: {
   entry: Portfolio
   isOwn: boolean
+  onOpen?: () => void
 }) {
   const [failed, setFailed] = useState<string[]>([])
   const base = "/api/previews/" + entry.id + "?v=" + entry.previewVersion
@@ -30,6 +33,7 @@ export function PortfolioLink({
       href={entry.url}
       target="_blank"
       rel="noopener noreferrer"
+      {...(onOpen && linkOpenHandlers(onOpen))}
     >
       {src ? (
         <Image

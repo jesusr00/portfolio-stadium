@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm"
+import { and, asc, desc, eq, isNull, ne, notExists, sql } from "drizzle-orm"
 
 import { rankingPokemon } from "./rank-pokemon.ts"
 import { getDb } from "./index.ts"
@@ -7,6 +7,8 @@ import {
   pokemonDraw,
   ratings,
   feedback,
+  newsViews,
+  portfolioNews,
   portfolios,
   trainers,
 } from "./schema.ts"
@@ -31,7 +33,7 @@ type Transaction = Parameters<
   Parameters<ReturnType<typeof getDb>["transaction"]>[0]
 >[0]
 
-async function whileOpen<T>(write: (tx: Transaction) => Promise<T>) {
+export async function whileOpen<T>(write: (tx: Transaction) => Promise<T>) {
   return getDb().transaction(async (tx) => {
     const [state] = await tx
       .select()
@@ -202,7 +204,8 @@ export async function ratePortfolio(
   })
 }
 
-export async function standings() {
+// News is only listed for a signed-in viewer: never their own, nor one they opened.
+export async function standings(viewerId?: string) {
   return getDb().transaction(
     async (tx) => {
       const [draw] = await tx
@@ -226,11 +229,38 @@ export async function standings() {
             order by ${total} desc, ${portfolios.registrationOrder}
           ) - 1)::int`,
           registration: portfolios.registrationOrder,
+          newsId: portfolioNews.id,
+          newsBody: portfolioNews.body,
         })
         .from(portfolios)
         .innerJoin(trainers, eq(trainers.id, portfolios.ownerId))
         .leftJoin(ratings, eq(ratings.recipientId, portfolios.ownerId))
-        .groupBy(portfolios.ownerId, trainers.name, sql`${portfolios}.xmin`)
+        .leftJoin(
+          portfolioNews,
+          viewerId
+            ? and(
+                eq(portfolioNews.ownerId, portfolios.ownerId),
+                ne(portfolioNews.ownerId, viewerId),
+                notExists(
+                  tx
+                    .select({ seen: sql`1` })
+                    .from(newsViews)
+                    .where(
+                      and(
+                        eq(newsViews.newsId, portfolioNews.id),
+                        eq(newsViews.viewerId, viewerId)
+                      )
+                    )
+                )
+              )
+            : sql`false`
+        )
+        .groupBy(
+          portfolios.ownerId,
+          trainers.name,
+          sql`${portfolios}.xmin`,
+          portfolioNews.ownerId
+        )
         .orderBy(sql`random()`)
       const roster = rankingPokemon(
         [...rows]
@@ -239,7 +269,16 @@ export async function standings() {
         draw
       )
       const entries = rows.map(
-        ({ id, name, url, hasPreview, previewVersion, speciesIndex }) => {
+        ({
+          id,
+          name,
+          url,
+          hasPreview,
+          previewVersion,
+          speciesIndex,
+          newsId,
+          newsBody,
+        }) => {
           const media = roster[speciesIndex]
           return {
             id,
@@ -249,6 +288,7 @@ export async function standings() {
             previewVersion,
             pokemon: media?.name ?? null,
             media,
+            news: newsId && newsBody ? { id: newsId, body: newsBody } : null,
           }
         }
       )

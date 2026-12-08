@@ -16,8 +16,7 @@ import {
 } from "@workspace/db/league"
 import { getAuth } from "@/auth"
 import { requireTrainer, startSignIn } from "@/lib/session"
-
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+import { uuidPattern as uuid } from "@/lib/uuid"
 
 export async function login() {
   await startSignIn()
@@ -118,7 +117,7 @@ export async function saveRating(form: FormData) {
     : "invalid"
   if (result === "saved") revalidatePath("/my-portfolio")
   const [snapshot, ratings] = await Promise.all([
-    standings(),
+    standings(trainer.id),
     myRatings(trainer.id),
   ])
   return { result, snapshot, ratings }

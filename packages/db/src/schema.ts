@@ -212,3 +212,37 @@ export const ratings = pgTable(
     check("rating_other_portfolio", sql`${t.voterId} <> ${t.recipientId}`),
   ]
 )
+
+export const portfolioNews = pgTable(
+  "portfolio_news",
+  {
+    ownerId: uuid("owner_id")
+      .primaryKey()
+      .references(() => portfolios.ownerId, { onDelete: "cascade" }),
+    // Each publish replaces the row, so the new id drops earlier views.
+    id: uuid("id").defaultRandom().notNull().unique(),
+    body: text("body").notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check(
+      "portfolio_news_body_length",
+      sql`char_length(btrim(${t.body})) between 1 and 280`
+    ),
+  ]
+)
+
+export const newsViews = pgTable(
+  "news_views",
+  {
+    viewerId: uuid("viewer_id")
+      .notNull()
+      .references(() => trainers.id, { onDelete: "cascade" }),
+    newsId: uuid("news_id")
+      .notNull()
+      .references(() => portfolioNews.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.viewerId, t.newsId] })]
+)

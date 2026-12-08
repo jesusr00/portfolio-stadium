@@ -63,7 +63,7 @@ const questions = [
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const trainer = await currentTrainer()
   const [initial, organizer, ratings] = await Promise.all([
-    standings(),
+    standings(trainer?.id),
     trainer ? isOrganizer(trainer.id) : false,
     trainer ? myRatings(trainer.id) : [],
   ])

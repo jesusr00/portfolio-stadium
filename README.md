@@ -234,6 +234,13 @@ from either page. PostgreSQL notifications and a shared server-sent events strea
 refresh visible rankings after a vote commits. A five-second poll covers
 interruptions to the stream.
 
+Participants can announce what changed in their portfolio from `/my-portfolio`.
+The note, up to 280 characters, appears as a **Novedades** badge next to that
+portfolio in the standings for every other signed-in participant, with the
+description in a popover. Opening the portfolio link dismisses it for that
+person, stored per user in PostgreSQL. Publishing a new note shows it to
+everyone again. Notes cannot be published after the competition closes.
+
 To enable the organizer control, pass `COMPETITION_ORGANIZER_SUBJECT` to the Next.js
 process alongside the Keycloak configuration. Use the organizer's OIDC `sub`
 from the configured issuer. On OVH include it in the runtime Compose override.

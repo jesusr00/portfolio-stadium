@@ -8,7 +8,7 @@ export const metadata = { title: "Votación" }
 export default async function VotingPage() {
   const trainer = await requireTrainer("/vote")
   const [initial, ratings] = await Promise.all([
-    standings(),
+    standings(trainer.id),
     myRatings(trainer.id),
   ])
   return (

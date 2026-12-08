@@ -3,6 +3,7 @@
 import type { Standings } from "@workspace/db/league"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { isLeaguePokemonSprite } from "@/lib/pokemon-habitat"
+import { markPortfolioNewsSeen } from "@/app/portfolio-news-actions"
 
 type AssignedPortfolio = {
   id: string
@@ -132,11 +133,16 @@ export function useStadiumPortfolios() {
         "iframe.stadium-viewer"
       )
       if (
-        event.origin === location.origin &&
-        event.source === viewer?.contentWindow &&
-        event.data === "stadium:request-portfolios"
+        event.origin !== location.origin ||
+        event.source !== viewer?.contentWindow
       )
-        sendToViewer()
+        return
+      if (event.data === "stadium:request-portfolios") sendToViewer()
+      else if (
+        event.data?.type === "stadium:portfolio-opened" &&
+        typeof event.data.id === "string"
+      )
+        void markPortfolioNewsSeen(event.data.id)
     }
     window.addEventListener("message", respond)
     sendToViewer()

@@ -15,8 +15,10 @@ import { useRouter } from "next/navigation"
 import { useAnimationsPaused } from "./motion-preference"
 import { RatingDialog } from "./rating-dialog"
 import { PortfolioLink } from "./portfolio-link"
+import { PortfolioNewsBadge } from "./portfolio-news-badge"
 import { beginStandingsVote, observeScoreboard } from "./stadium-portfolios"
 import { finishCompetition, saveRating } from "@/app/actions"
+import { markPortfolioNewsSeen } from "@/app/portfolio-news-actions"
 
 const votingClosedMessage = "La votación ha cerrado."
 
@@ -42,6 +44,8 @@ export function LeagueStandings({
   const paused = useAnimationsPaused()
   const [audioError, setAudioError] = useState(false)
   const [ratings, setRatings] = useState(initialRatings)
+  // Notes opened here stay hidden while the server records the view.
+  const [openedNews, setOpenedNews] = useState<string[]>([])
   const [editing, setEditing] = useState<string | null>(null)
   const [voteError, setVoteError] = useState("")
   const activeEntry = snapshot.entries.find((entry) => entry.id === editing)
@@ -124,6 +128,13 @@ export function LeagueStandings({
         setVoteError("No se pudo confirmar el voto. Vuelve a intentarlo.")
       }
     })
+  }
+
+  function markNewsSeen(ownerId: string, newsId: string) {
+    setOpenedNews((current) => [...current, newsId])
+    void markPortfolioNewsSeen(ownerId, newsId).catch(() =>
+      setOpenedNews((current) => current.filter((id) => id !== newsId))
+    )
   }
 
   const player = useRef<HTMLAudioElement>(null)
@@ -227,6 +238,10 @@ export function LeagueStandings({
                     ?.stars ?? 0
                 const canVote =
                   viewerId && viewerId !== entry.id && !snapshot.closed
+                const news =
+                  entry.news && !openedNews.includes(entry.news.id)
+                    ? entry.news
+                    : null
                 return (
                   <tr key={entry.id} data-entry={entry.id}>
                     <td>
@@ -269,7 +284,18 @@ export function LeagueStandings({
                           key={entry.previewVersion}
                           entry={entry}
                           isOwn={viewerId === entry.id}
+                          onOpen={
+                            news
+                              ? () => markNewsSeen(entry.id, news.id)
+                              : undefined
+                          }
                         />
+                        {news && (
+                          <PortfolioNewsBadge
+                            owner={entry.name}
+                            body={news.body}
+                          />
+                        )}
                         {(canVote || notice?.id === entry.id) && (
                           <div className="rank-vote-action">
                             {canVote && (
