@@ -8,13 +8,9 @@ export function ScoreboardRefresh() {
   const router = useRouter()
   useEffect(() => {
     const events = new EventSource("/api/standings/events")
-    let connected = false
     events.onmessage = () => router.refresh()
-    // A reconnect may have missed updates.
-    events.onopen = () => {
-      if (connected) router.refresh()
-      connected = true
-    }
+    // Updates may arrive before the first connection or between reconnects.
+    events.onopen = () => router.refresh()
     return () => events.close()
   }, [router])
   return null
