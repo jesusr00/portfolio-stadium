@@ -68,6 +68,12 @@ export function VisitingPikachu() {
 
     function appear() {
       if (!available()) return
+      // Resolve the chosen viewport inset against the page once per visit.
+      const origin = lane.parentElement!.getBoundingClientRect().top
+      lane.style.setProperty(
+        "--viewport-bottom-at-entry",
+        `${innerHeight - origin}px`
+      )
       lane.dataset.side = Math.random() < 0.5 ? "left" : "right"
       const greet = greetNext
       greetNext = !greet
@@ -94,18 +100,13 @@ export function VisitingPikachu() {
           floor = greetingFloor(sprite, lane.dataset.side === "right")
         }
         if (floor !== null) {
-          lane.style.bottom = floor
+          lane.style.setProperty("--floor-inset", floor)
           sprite.src = pikachuVisitUrl
           return
         }
         sprite.remove()
       }
-      lane.style.bottom = crossingFloor()
-      // Capture the floor before the runner switches the track to page coordinates.
-      const floor = lane.getBoundingClientRect().bottom
-      const origin = lane.parentElement!.getBoundingClientRect().top
-      lane.style.setProperty("--crossing-floor", `${floor - origin}px`)
-      lane.style.removeProperty("bottom")
+      lane.style.setProperty("--floor-inset", crossingFloor())
       const sprite = document.createElement("span")
       sprite.className = `${styles.runner} stadium-pikachu-run`
       lane.append(sprite)
