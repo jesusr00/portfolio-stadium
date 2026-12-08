@@ -61,7 +61,7 @@ export function VisitingPikachu() {
       if (available()) {
         timer = window.setTimeout(
           appear,
-          first ? between(3500, 6500) : between(10000, 22000)
+          first ? between(3500, 6500) : between(20_000, 40_000)
         )
       }
     }
