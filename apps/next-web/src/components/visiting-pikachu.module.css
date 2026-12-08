@@ -1,8 +1,14 @@
+.origin {
+  position: relative;
+}
+
 .track {
-  position: fixed;
+  --floor-inset: max(var(--space-3), env(safe-area-inset-bottom));
+  position: absolute;
   z-index: 1;
   inset-inline: 0;
-  bottom: max(var(--space-3), env(safe-area-inset-bottom));
+  top: calc(var(--viewport-bottom-at-entry, 0px) - var(--floor-inset));
+  translate: 0 -100%;
   pointer-events: none;
   user-select: none;
   overflow: clip;

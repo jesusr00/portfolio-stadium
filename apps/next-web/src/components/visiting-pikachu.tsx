@@ -61,13 +61,19 @@ export function VisitingPikachu() {
       if (available()) {
         timer = window.setTimeout(
           appear,
-          first ? between(3500, 6500) : between(10000, 22000)
+          first ? between(3500, 6500) : between(20_000, 40_000)
         )
       }
     }
 
     function appear() {
       if (!available()) return
+      // Resolve the chosen viewport inset against the page once per visit.
+      const origin = lane.parentElement!.getBoundingClientRect().top
+      lane.style.setProperty(
+        "--viewport-bottom-at-entry",
+        `${innerHeight - origin}px`
+      )
       lane.dataset.side = Math.random() < 0.5 ? "left" : "right"
       const greet = greetNext
       greetNext = !greet
@@ -94,13 +100,13 @@ export function VisitingPikachu() {
           floor = greetingFloor(sprite, lane.dataset.side === "right")
         }
         if (floor !== null) {
-          lane.style.bottom = floor
+          lane.style.setProperty("--floor-inset", floor)
           sprite.src = pikachuVisitUrl
           return
         }
         sprite.remove()
       }
-      lane.style.bottom = crossingFloor()
+      lane.style.setProperty("--floor-inset", crossingFloor())
       const sprite = document.createElement("span")
       sprite.className = `${styles.runner} stadium-pikachu-run`
       lane.append(sprite)
@@ -140,5 +146,9 @@ export function VisitingPikachu() {
     }
   }, [])
 
-  return <div className={styles.track} ref={track} aria-hidden="true" inert />
+  return (
+    <div className={styles.origin} aria-hidden="true" inert>
+      <div className={styles.track} ref={track} />
+    </div>
+  )
 }
