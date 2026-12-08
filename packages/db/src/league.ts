@@ -53,35 +53,6 @@ export async function isClosed() {
   return state.closed
 }
 
-export async function isOrganizer(id: string) {
-  const issuer = process.env.AUTH_KEYCLOAK_ISSUER
-  const subject = process.env.COMPETITION_ORGANIZER_SUBJECT
-  if (!issuer || !subject) return false
-  const [match] = await getDb()
-    .select({ id: trainers.id })
-    .from(trainers)
-    .where(
-      and(
-        eq(trainers.id, id),
-        eq(trainers.authIssuer, issuer),
-        eq(trainers.authSubject, subject)
-      )
-    )
-  return Boolean(match)
-}
-
-export async function closeCompetition(id: string) {
-  if (!(await isOrganizer(id))) return false
-  await getDb().transaction(async (tx) => {
-    await tx
-      .update(competition)
-      .set({ closed: true })
-      .where(eq(competition.id, 1))
-    await tx.execute(sql`notify stadium_standings`)
-  })
-  return true
-}
-
 const hasPreview = sql<boolean>`${portfolios.preview} is not null`
 const previewVersion = sql<string>`${portfolios}.xmin::text`
 
@@ -117,7 +88,7 @@ export async function putPortfolio(
   })
 }
 
-const displayName = sql<string>`coalesce(${portfolios.publishedName}, ${trainers.name})`
+export const displayName = sql<string>`coalesce(${portfolios.publishedName}, ${trainers.name})`
 
 export async function listPortfolios() {
   return getDb()

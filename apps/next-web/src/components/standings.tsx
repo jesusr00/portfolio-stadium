@@ -17,7 +17,7 @@ import { RatingDialog } from "./rating-dialog"
 import { PortfolioLink } from "./portfolio-link"
 import { PortfolioNewsBadge } from "./portfolio-news-badge"
 import { beginStandingsVote, observeScoreboard } from "./stadium-portfolios"
-import { finishCompetition, saveRating } from "@/app/actions"
+import { saveRating } from "@/app/actions"
 import { markPortfolioNewsSeen } from "@/app/portfolio-news-actions"
 
 const votingClosedMessage = "La votación ha cerrado."
@@ -25,13 +25,11 @@ const votingClosedMessage = "La votación ha cerrado."
 export function LeagueStandings({
   initial,
   liveEntryLimit,
-  organizer,
   viewerId,
   initialRatings,
 }: {
   initial: Standings
   liveEntryLimit?: number
-  organizer: boolean
   viewerId?: string
   initialRatings: { recipientId: string; stars: number }[]
 }) {
@@ -155,7 +153,6 @@ export function LeagueStandings({
     })
   }
 
-  const dialog = useRef<HTMLDialogElement>(null)
   useLayoutEffect(
     () =>
       observeScoreboard(
@@ -349,41 +346,6 @@ export function LeagueStandings({
             setEditing(null)
           }}
         />
-      )}
-      {organizer && !snapshot.closed && (
-        <>
-          <button
-            className="secondary"
-            onClick={() => dialog.current?.showModal()}
-          >
-            Cerrar competencia
-          </button>
-          <dialog
-            className="league-panel close-dialog"
-            ref={dialog}
-            aria-labelledby="close-title"
-          >
-            <h2 id="close-title">¿Cerrar la competencia?</h2>
-            <p>
-              La clasificación será definitiva. Se cerrarán la inscripción, los
-              votos y los comentarios.
-            </p>
-            <div className="panel-actions">
-              <button
-                className="secondary"
-                autoFocus
-                onClick={() => dialog.current?.close()}
-              >
-                Volver
-              </button>
-              <form action={finishCompetition}>
-                <button className="primary" name="confirmed" value="yes">
-                  Confirmar cierre
-                </button>
-              </form>
-            </div>
-          </dialog>
-        </>
       )}
     </section>
   )

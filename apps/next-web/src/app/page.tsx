@@ -1,4 +1,4 @@
-import { standings, isOrganizer, myRatings } from "@workspace/db/league"
+import { standings, myRatings } from "@workspace/db/league"
 import { LeagueStandings } from "@/components/standings"
 import { StadiumSpeciesCount } from "@/components/stadium-portfolios"
 import Script from "next/script"
@@ -63,9 +63,8 @@ const questions = [
 
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const trainer = await currentTrainer()
-  const [initial, organizer, ratings] = await Promise.all([
+  const [initial, ratings] = await Promise.all([
     standings(trainer?.id),
-    trainer ? isOrganizer(trainer.id) : false,
     trainer ? myRatings(trainer.id) : [],
   ])
   const { error } = await searchParams
@@ -155,7 +154,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <LeagueStandings
         initial={initial}
         liveEntryLimit={5}
-        organizer={organizer}
         viewerId={trainer?.id}
         initialRatings={ratings}
       />

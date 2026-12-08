@@ -73,13 +73,13 @@ jobs:
         run: docker compose build next astro migrate
       - name: Run migrations and check the test apps
         run: bash scripts/deploy.sh
-      - name: Test Pokémon assignments, evaluations, upgrades and portfolio news against PostgreSQL
+      - name: Test Pokémon assignments, evaluations, upgrades, portfolio news and organizer scores against PostgreSQL
         run: |
           docker compose run --rm --no-deps -T \
             -e STADIUM_TEST_POSTGRES_URL="$DATABASE_URL" \
             -v "$GITHUB_WORKSPACE/packages/db/test:/workspace/packages/db/test:ro" \
             -v "$GITHUB_WORKSPACE/apps/next-web/public:/workspace/apps/next-web/public:ro" \
-            migrate node --test test/pokemon-league.integration.test.mjs test/pending-evaluations.integration.test.mjs test/portfolio-news.integration.test.mjs test/rank-pokemon.test.mjs
+            migrate node --test test/pokemon-league.integration.test.mjs test/pending-evaluations.integration.test.mjs test/portfolio-news.integration.test.mjs test/organizer.integration.test.mjs test/rank-pokemon.test.mjs
       - name: Check league routes without authentication configuration
         run: |
           origin="http://127.0.0.1:${NEXT_HOST_PORT}"

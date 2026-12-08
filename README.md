@@ -241,11 +241,13 @@ description in a popover. Opening the portfolio link dismisses it for that
 person, stored per user in PostgreSQL. Publishing a new note shows it to
 everyone again. Notes cannot be published after the competition closes.
 
-To enable the organizer control, pass `COMPETITION_ORGANIZER_SUBJECT` to the Next.js
-process alongside the Keycloak configuration. Use the organizer's OIDC `sub`
-from the configured issuer. On OVH include it in the runtime Compose override.
-Sign in with that account and confirm **Cerrar competencia** on the landing page
-to permanently close submissions, ratings, and feedback for this edition.
+To enable the organizer panel at `/admin`, pass `COMPETITION_ORGANIZER_SUBJECT`
+to the Next.js process alongside the Keycloak configuration: one OIDC `sub` from
+the configured issuer, or several separated by commas. On OVH include it in the
+runtime Compose override. Organizers get an **Admin** link in the navigation and
+see each portfolio's private votes, total stars and
+average, and can confirm **Cerrar competencia** to permanently close
+submissions, ratings, and feedback for this edition. Other users get a 404.
 
 After corporate sign-in, participants can register a portfolio and read received
 comments at `/my-portfolio`, rate up to three other portfolios at `/vote`, and

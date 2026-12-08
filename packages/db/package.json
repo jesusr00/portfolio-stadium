@@ -8,7 +8,8 @@
     "./schema": "./src/schema.ts",
     "./league": "./src/league.ts",
     "./standings-events": "./src/standings-events.ts",
-    "./portfolio-news": "./src/portfolio-news.ts"
+    "./portfolio-news": "./src/portfolio-news.ts",
+    "./organizer": "./src/organizer.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate",
