@@ -101,6 +101,11 @@ export function VisitingPikachu() {
         sprite.remove()
       }
       lane.style.bottom = crossingFloor()
+      // Capture the floor before the runner switches the track to page coordinates.
+      const floor = lane.getBoundingClientRect().bottom
+      const origin = lane.parentElement!.getBoundingClientRect().top
+      lane.style.setProperty("--crossing-floor", `${floor - origin}px`)
+      lane.style.removeProperty("bottom")
       const sprite = document.createElement("span")
       sprite.className = `${styles.runner} stadium-pikachu-run`
       lane.append(sprite)
@@ -140,5 +145,9 @@ export function VisitingPikachu() {
     }
   }, [])
 
-  return <div className={styles.track} ref={track} aria-hidden="true" inert />
+  return (
+    <div className={styles.origin} aria-hidden="true" inert>
+      <div className={styles.track} ref={track} />
+    </div>
+  )
 }

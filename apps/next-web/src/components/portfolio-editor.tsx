@@ -1,6 +1,6 @@
 "use client"
 
-import Image from "next/image"
+import { ExpandablePreview } from "./expandable-preview"
 import {
   startTransition,
   useActionState,
@@ -141,12 +141,11 @@ export function PortfolioEditor({
           </>
         )}
         {(draftPreview || entry?.hasPreview) && (
-          <Image
-            unoptimized
+          <ExpandablePreview
             width={480}
             height={270}
             className="entry-preview"
-            alt={
+            label={
               draftPreview
                 ? "Vista previa de la nueva captura"
                 : "Tu captura actual"

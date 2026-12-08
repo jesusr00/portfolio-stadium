@@ -86,7 +86,9 @@ export function LeagueStandings({
     const trigger = row?.querySelector<HTMLButtonElement>(
       ".rate-toggle:enabled"
     )
-    const fallback = row?.querySelector<HTMLAnchorElement>(".rank-portfolio")
+    const fallback = row?.querySelector<HTMLAnchorElement>(
+      ".rank-portfolio-link"
+    )
     const target = trigger ?? fallback
     target?.focus({ preventScroll: true })
     returnFocus.current = null
