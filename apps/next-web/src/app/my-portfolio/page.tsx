@@ -33,19 +33,19 @@ export default async function MyPortfolio({
         closed={closed}
       />
       <div className="wrap page-content league-columns">
+        <PortfolioEditor
+          key={entry?.previewVersion ?? "new"}
+          trainer={trainer}
+          entry={entry}
+          closed={closed}
+          saved={query.guardado === "1"}
+        />
         <div className="league-stack">
-          <PortfolioEditor
-            key={entry?.previewVersion ?? "new"}
-            trainer={trainer}
-            entry={entry}
-            closed={closed}
-            saved={query.guardado === "1"}
-          />
+          <PendingEvaluations trainerId={trainer.id} closed={closed} />
           {entry && !closed && (
             <PortfolioNewsEditor current={news?.body ?? null} />
           )}
         </div>
-        <PendingEvaluations trainerId={trainer.id} closed={closed} />
         <section className="league-panel inbox" aria-labelledby="inbox-title">
           <h2 id="inbox-title">Feedback recibido</h2>
           {comments.length ? (

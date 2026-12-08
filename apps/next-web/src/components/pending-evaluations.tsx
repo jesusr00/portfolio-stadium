@@ -1,4 +1,8 @@
-import { myRatings, pendingEvaluations } from "@workspace/db/league"
+import {
+  myRatings,
+  pendingEvaluationLimit,
+  pendingEvaluations,
+} from "@workspace/db/league"
 import { PendingEvaluationList } from "./pending-evaluation-list"
 
 export async function PendingEvaluations({
@@ -24,6 +28,7 @@ export async function PendingEvaluations({
       ) : (
         <PendingEvaluationList
           trainerId={trainerId}
+          limit={pendingEvaluationLimit}
           entries={entries}
           ratedIds={ratings.map((rating) => rating.recipientId)}
         />
