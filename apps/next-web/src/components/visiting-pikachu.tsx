@@ -1,9 +1,8 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import { preload } from "react-dom"
 import { getStadiumMotion } from "./motion-preference"
-import greeting from "./assets/pikachu-visit.webp"
+import { pikachuVisitUrl } from "@/lib/stadium-media-selection"
 import styles from "./visiting-pikachu.module.css"
 
 const greetingDuration = 3063 // One full pass of the recorded clip, in ms.
@@ -60,8 +59,6 @@ export function VisitingPikachu() {
 
     function schedule(first: boolean) {
       if (available()) {
-        if (greetNext)
-          preload(greeting.src, { as: "image", type: "image/webp" })
         timer = window.setTimeout(
           appear,
           first ? between(3500, 6500) : between(10000, 22000)
@@ -98,7 +95,7 @@ export function VisitingPikachu() {
         }
         if (floor !== null) {
           lane.style.bottom = floor
-          sprite.src = greeting.src
+          sprite.src = pikachuVisitUrl
           return
         }
         sprite.remove()
