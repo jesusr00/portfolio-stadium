@@ -61,17 +61,6 @@ test(
     ])
     assert.equal(await league.ratePortfolio(voter, commented, 3), "saved")
     assert.deepEqual(await league.pendingEvaluations(voter), [])
-    // A delayed form from another tab cannot replace a vote the user just saved.
-    assert.equal(
-      await league.ratePortfolio(voter, commented, 1, "unrated"),
-      "rated"
-    )
-    assert.equal(
-      (await league.myRatings(voter)).find(
-        (row) => row.recipientId === commented
-      ).stars,
-      3
-    )
     assert.equal(await league.ratePortfolio(voter, commented, null), "saved")
     assert.deepEqual(
       (await league.pendingEvaluations(voter)).map((p) => p.id),

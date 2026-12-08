@@ -157,12 +157,10 @@ export async function pendingEvaluations(voterId: string) {
 export async function ratePortfolio(
   voterId: string,
   recipientId: string,
-  stars: number | null,
-  condition?: "unrated"
+  stars: number | null
 ) {
   if (
     voterId === recipientId ||
-    (condition === "unrated" && stars === null) ||
     (stars !== null && (!Number.isInteger(stars) || stars < 1 || stars > 5))
   )
     return "invalid"
@@ -190,9 +188,8 @@ export async function ratePortfolio(
       .select({ id: ratings.recipientId })
       .from(ratings)
       .where(eq(ratings.voterId, voterId))
-    const alreadyRated = current.some((rating) => rating.id === recipientId)
-    if (condition === "unrated" && alreadyRated) return "rated"
-    if (current.length >= 3 && !alreadyRated) return "limit"
+    if (current.length >= 3 && !current.some((r) => r.id === recipientId))
+      return "limit"
     await tx
       .insert(ratings)
       .values({ voterId, recipientId, stars })
