@@ -2,6 +2,7 @@ import { notFound } from "next/navigation"
 import { isOrganizer, scoreboard } from "@workspace/db/organizer"
 import { ArenaPage } from "@/components/arena-page"
 import { CloseCompetitionDialog } from "@/components/close-competition-dialog"
+import { ScoreboardRefresh } from "@/components/scoreboard-refresh"
 import { requireTrainer } from "@/lib/session"
 
 export const metadata = { title: "Administración" }
@@ -22,6 +23,7 @@ export default async function AdminPage() {
       title="Administración"
       intro="Consulta las puntuaciones privadas y cierra la competencia cuando termine."
     >
+      {!closed && <ScoreboardRefresh />}
       <div className="admin-panel">
         <section className="league-panel" aria-labelledby="state-title">
           <h2 id="state-title">Estado</h2>
