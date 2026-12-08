@@ -914,6 +914,7 @@ footer > .league-footer > span {
 
 .admin-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
 }
 .admin-summary {
@@ -952,6 +953,9 @@ footer > .league-footer > span {
   padding: 0.65rem 0.8rem;
   border-bottom: 1px solid #394252;
 }
+.admin-scores :is(thead th, td) {
+  white-space: nowrap;
+}
 .admin-scores thead th {
   color: var(--soft);
   font-family: var(--mono);
@@ -959,5 +963,6 @@ footer > .league-footer > span {
   text-transform: uppercase;
 }
 .admin-scores th[scope="row"] {
+  min-width: 10rem;
   overflow-wrap: anywhere;
 }
