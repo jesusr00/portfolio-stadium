@@ -13,10 +13,12 @@ type Entries = Awaited<ReturnType<typeof pendingEvaluations>>
 
 export function PendingEvaluationList({
   trainerId,
+  limit,
   entries,
   ratedIds,
 }: {
   trainerId: string
+  limit: number
   entries: Entries
   ratedIds: string[]
 }) {
@@ -45,7 +47,7 @@ export function PendingEvaluationList({
         )
         // A live shuffle alone must keep the current sample in place.
         const changedEntries =
-          Math.min(5, eligible.length) !== entries.length ||
+          Math.min(limit, eligible.length) !== entries.length ||
           entries.some(
             (entry) =>
               !eligible.some(
@@ -64,7 +66,7 @@ export function PendingEvaluationList({
         // The layout retries the feed while the server-rendered list stays available.
       },
     })
-  }, [entries, ratedIds, router, trainerId])
+  }, [entries, limit, ratedIds, router, trainerId])
 
   if (!entries.length)
     return (

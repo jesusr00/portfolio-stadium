@@ -76,8 +76,8 @@ test(
       )
     }
     const sample = await league.pendingEvaluations(voter)
-    assert.equal(sample.length, 5)
-    assert.equal(new Set(sample.map((p) => p.id)).size, 5)
+    assert.equal(sample.length, 3)
+    assert.equal(new Set(sample.map((p) => p.id)).size, 3)
     assert.ok(sample.every((p) => [commented, ...additional].includes(p.id)))
     await league.ratePortfolio(voter, additional[0], 2)
     await league.ratePortfolio(voter, additional[1], 4)

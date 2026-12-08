@@ -3,6 +3,8 @@ import { isPokemonHabitatImage, pokemonHabitat } from "./pokemon-habitat.ts"
 type Files = Record<string, [number, string]>
 
 const root = "/estadio/assets/"
+const pikachuVisit = "animated/pikachu-visit.webp"
+export const pikachuVisitUrl = root + pikachuVisit
 const shared = new Set(
   [
     "aficion.json",
@@ -19,6 +21,7 @@ const shared = new Set(
     "charizard.webp",
     "gengar.webp",
     "animated/pikachu.webp",
+    pikachuVisit,
     "animated/charizard.webp",
     "animated/gengar.webp",
     "fonts/body.woff2",

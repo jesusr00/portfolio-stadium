@@ -139,6 +139,8 @@ export async function myRatings(voterId: string) {
     .where(eq(ratings.voterId, voterId))
 }
 
+export const pendingEvaluationLimit = 3
+
 export async function pendingEvaluations(voterId: string) {
   return getDb()
     .select({ id: portfolios.ownerId, name: displayName, url: portfolios.url })
@@ -153,7 +155,7 @@ export async function pendingEvaluations(voterId: string) {
     )
     .where(and(ne(portfolios.ownerId, voterId), isNull(ratings.voterId)))
     .orderBy(sql`random()`)
-    .limit(5)
+    .limit(pendingEvaluationLimit)
 }
 
 export async function ratePortfolio(

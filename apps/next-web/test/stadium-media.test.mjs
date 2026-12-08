@@ -11,6 +11,7 @@ import {
 const root = "/estadio/assets/"
 const common = [
   "animated/charizard.webp",
+  "animated/pikachu-visit.webp",
   "music/boss-battle-theme.m4a",
   "aficion.json",
   "vendor/three.min.js",
