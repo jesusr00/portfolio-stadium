@@ -250,7 +250,7 @@ average, and can confirm **Cerrar competencia** to permanently close
 submissions, ratings, and feedback for this edition. Other users get a 404.
 
 After corporate sign-in, participants can register a portfolio and read received
-comments at `/my-portfolio`, rate up to three other portfolios at `/vote`, and
+comments at `/my-portfolio`, rate any number of other portfolios at `/vote`, and
 send or edit their own comments at `/feedback`. The previous Spanish routes
 redirect to their current destinations. The stars competition starts at zero.
 The original ballots table is retained for compatibility during deployment.

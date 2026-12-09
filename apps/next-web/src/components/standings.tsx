@@ -299,9 +299,7 @@ export function LeagueStandings({
                               <button
                                 type="button"
                                 className="secondary rate-toggle"
-                                disabled={
-                                  pending || (!stars && ratings.length >= 3)
-                                }
+                                disabled={pending}
                                 aria-haspopup="dialog"
                                 aria-label={`${stars ? "Editar voto" : "Votar"} por ${entry.name}`}
                                 onClick={() => {

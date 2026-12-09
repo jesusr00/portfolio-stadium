@@ -21,7 +21,7 @@ const arenas = [
   {
     href: "/vote",
     title: "Votación",
-    action: "Elige tus tres favoritos",
+    action: "Puntúa los que quieras",
     element: "fire",
     icon: "flame",
     pokemon: "Charizard",
@@ -120,8 +120,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             <span>COPA AVANZ</span>
           </div>
           <div>
-            <strong>03</strong>
-            <span>Favoritos</span>
+            <strong>∞</strong>
+            <span>Porfolios para votar</span>
           </div>
           <div>
             <strong>01</strong>
