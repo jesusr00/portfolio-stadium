@@ -21,7 +21,7 @@ const arenas = [
   {
     href: "/vote",
     title: "Votación",
-    action: "Elige tus tres favoritos",
+    action: "Puntúa los que quieras",
     element: "fire",
     icon: "flame",
     pokemon: "Charizard",
@@ -45,7 +45,7 @@ const questions = [
   ],
   [
     "¿Cómo voto?",
-    "Abre los porfolios en otra pestaña y elige según tu propio criterio. Puedes dar de una a cinco estrellas a un máximo de tres porfolios ajenos. Cada voto cuenta desde que lo guardas.",
+    "Abre los porfolios en otra pestaña y elige según tu propio criterio. Puedes dar de una a cinco estrellas a todos los porfolios ajenos que quieras. Cada voto cuenta desde que lo guardas.",
   ],
   [
     "¿Qué indica el Pokémon de cada porfolio?",
@@ -120,8 +120,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             <span>COPA AVANZ</span>
           </div>
           <div>
-            <strong>03</strong>
-            <span>Favoritos</span>
+            <strong>∞</strong>
+            <span>Porfolios para votar</span>
           </div>
           <div>
             <strong>01</strong>

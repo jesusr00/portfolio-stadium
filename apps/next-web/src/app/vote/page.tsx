@@ -18,7 +18,7 @@ export default async function VotingPage() {
       intro={
         initial.closed
           ? "Consulta los resultados y visita los porfolios de la liga."
-          : "Visita los porfolios y puntúa hasta tres favoritos con una a cinco estrellas."
+          : "Visita los porfolios y puntúa los que quieras con una a cinco estrellas."
       }
     >
       <LeagueStandings

@@ -120,9 +120,7 @@ export function LeagueStandings({
                 : "Voto guardado."
               : result === "closed"
                 ? votingClosedMessage
-                : result === "limit"
-                  ? "Retira un voto antes de elegir otro porfolio."
-                  : "No se pudo guardar el voto.",
+                : "No se pudo guardar el voto.",
         })
       } catch {
         setVoteError("No se pudo confirmar el voto. Vuelve a intentarlo.")
@@ -208,9 +206,9 @@ export function LeagueStandings({
         snapshot.entries.length > 0 &&
         (viewerId ? (
           <p className="rank-votes-left">
-            {ratings.length === 3
-              ? "Has usado tus tres votos. Puedes editarlos o retirar uno para elegir otro porfolio."
-              : `Te quedan ${3 - ratings.length} de 3 votos.`}
+            {ratings.length === 1
+              ? "Has votado 1 porfolio. Puedes votar a todos los que quieras."
+              : `Has votado ${ratings.length} porfolios. Puedes votar a todos los que quieras.`}
           </p>
         ) : (
           <Link className="inline-link" href="/vote" prefetch={false}>
@@ -301,9 +299,7 @@ export function LeagueStandings({
                               <button
                                 type="button"
                                 className="secondary rate-toggle"
-                                disabled={
-                                  pending || (!stars && ratings.length >= 3)
-                                }
+                                disabled={pending}
                                 aria-haspopup="dialog"
                                 aria-label={`${stars ? "Editar voto" : "Votar"} por ${entry.name}`}
                                 onClick={() => {
