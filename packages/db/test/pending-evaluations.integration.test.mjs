@@ -81,7 +81,9 @@ test(
     assert.ok(sample.every((p) => [commented, ...additional].includes(p.id)))
     await league.ratePortfolio(voter, additional[0], 2)
     await league.ratePortfolio(voter, additional[1], 4)
-    assert.equal(await league.ratePortfolio(voter, commented, 3), "limit")
+    assert.equal(await league.ratePortfolio(voter, commented, 3), "saved")
+    assert.equal(await league.ratePortfolio(voter, additional[2], 5), "saved")
+    assert.equal((await league.myRatings(voter)).length, 5)
     await db.$client.query("update competition set closed = true where id = 1")
     assert.equal(await league.ratePortfolio(voter, rated, null), "closed")
   }

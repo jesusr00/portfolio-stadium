@@ -45,7 +45,7 @@ const questions = [
   ],
   [
     "¿Cómo voto?",
-    "Abre los porfolios en otra pestaña y elige según tu propio criterio. Puedes dar de una a cinco estrellas a un máximo de tres porfolios ajenos. Cada voto cuenta desde que lo guardas.",
+    "Abre los porfolios en otra pestaña y elige según tu propio criterio. Puedes dar de una a cinco estrellas a todos los porfolios ajenos que quieras. Cada voto cuenta desde que lo guardas.",
   ],
   [
     "¿Qué indica el Pokémon de cada porfolio?",

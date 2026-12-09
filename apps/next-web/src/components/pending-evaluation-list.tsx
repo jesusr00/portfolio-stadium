@@ -23,7 +23,6 @@ export function PendingEvaluationList({
   ratedIds: string[]
 }) {
   const router = useRouter()
-  const atLimit = ratedIds.length >= 3
   useEffect(() => {
     let refreshing = false
     return observeScoreboard({
@@ -72,7 +71,7 @@ export function PendingEvaluationList({
     return (
       <>
         <p>No hay porfolios pendientes de evaluar.</p>
-        {atLimit && (
+        {ratedIds.length > 0 && (
           <Link className="inline-link" href="/vote">
             Gestionar mis votos
           </Link>
@@ -101,9 +100,6 @@ export function PendingEvaluationList({
           </li>
         ))}
       </ul>
-      {atLimit && (
-        <p>Ya has usado tus tres votos. Puedes cambiarlos en Votación.</p>
-      )}
       <Link className={`primary ${styles.cta}`} href="/vote">
         Ir a evaluar
       </Link>

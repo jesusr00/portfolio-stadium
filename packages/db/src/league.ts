@@ -140,11 +140,6 @@ export async function ratePortfolio(
   )
     return "invalid"
   return whileOpen(async (tx) => {
-    await tx
-      .select({ id: trainers.id })
-      .from(trainers)
-      .where(eq(trainers.id, voterId))
-      .for("update")
     const match = and(
       eq(ratings.voterId, voterId),
       eq(ratings.recipientId, recipientId)
@@ -159,12 +154,6 @@ export async function ratePortfolio(
       .from(portfolios)
       .where(eq(portfolios.ownerId, recipientId))
     if (!target) return "invalid"
-    const current = await tx
-      .select({ id: ratings.recipientId })
-      .from(ratings)
-      .where(eq(ratings.voterId, voterId))
-    if (current.length >= 3 && !current.some((r) => r.id === recipientId))
-      return "limit"
     await tx
       .insert(ratings)
       .values({ voterId, recipientId, stars })
