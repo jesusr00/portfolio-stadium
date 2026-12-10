@@ -26,16 +26,16 @@ export function LeagueStandings({
   initial,
   dailyDraw,
   viewerId,
-  initialRatings,
+  initialRatings = [],
 }: {
   initial: Standings
   dailyDraw?: { id: string; expiresAt: number; refreshAfterMs: number } | null
   viewerId?: string
-  initialRatings: { recipientId: string; stars: number }[]
+  initialRatings?: { recipientId: string; stars: number }[]
 }) {
   const router = useRouter()
   const [snapshot, setSnapshot] = useState(initial)
-  const isDaily = dailyDraw !== undefined
+  const isDaily = dailyDraw !== undefined && !snapshot.closed
   const visibleEntries = isDaily
     ? snapshot.entries.filter((entry) => entry.id === dailyDraw?.id)
     : snapshot.entries
@@ -180,7 +180,7 @@ export function LeagueStandings({
   const expiresAt = dailyDraw?.expiresAt
   const refreshAfterMs = needsDraw ? 0 : dailyDraw?.refreshAfterMs
   useEffect(() => {
-    if (refreshAfterMs === undefined) return
+    if (!isDaily || refreshAfterMs === undefined) return
     const dueAt = Date.now() + refreshAfterMs
     function refresh() {
       window.clearTimeout(timer)
@@ -198,7 +198,7 @@ export function LeagueStandings({
       window.clearTimeout(timer)
       document.removeEventListener("visibilitychange", refreshWhenVisible)
     }
-  }, [expiresAt, refreshAfterMs, router])
+  }, [isDaily, expiresAt, refreshAfterMs, router])
 
   return (
     <section
@@ -374,8 +374,7 @@ export function LeagueStandings({
           href="/vote"
           prefetch={viewerId ? undefined : false}
         >
-          {snapshot.closed ? "Ver resultados" : "Ir a votar"}{" "}
-          <span aria-hidden="true">→</span>
+          Ir a votar <span aria-hidden="true">→</span>
         </Link>
       )}
       {activeEntry && !snapshot.closed && (

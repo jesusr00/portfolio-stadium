@@ -82,15 +82,20 @@ export async function dailyPortfolio() {
     >`ceil(extract(epoch from (${competition.dailyExpiresAt} - statement_timestamp())) * 1000)::float8`,
   }
   const readDraw = (client: typeof db | Transaction) =>
-    client.select(fields).from(competition).where(eq(competition.id, 1))
+    client
+      .select(fields)
+      .from(competition)
+      .where(and(eq(competition.id, 1), eq(competition.closed, false)))
 
   const [cached] = await readDraw(db)
+  if (!cached) return null
   const current = activeDailyDraw(cached)
   if (current) return current
 
   return db.transaction(async (tx) => {
     // Recheck under lock in case another visitor just renewed the draw.
     const [draw] = await readDraw(tx).for("no key update")
+    if (!draw) return null
     const renewed = activeDailyDraw(draw)
     if (renewed) return renewed
 

@@ -63,8 +63,10 @@ const questions = [
 
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const trainer = await currentTrainer()
-  const draw = await dailyPortfolio()
-  const initial = await standings(trainer?.id)
+  const [draw, initial] = await Promise.all([
+    dailyPortfolio(),
+    standings(trainer?.id),
+  ])
   const { error } = await searchParams
   return (
     <>
@@ -153,7 +155,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         initial={initial}
         dailyDraw={draw}
         viewerId={trainer?.id}
-        initialRatings={[]}
       />
       <section className="arena-section wrap" aria-labelledby="arena-title">
         <div className="section-head">

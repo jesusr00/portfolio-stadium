@@ -204,9 +204,11 @@ tiebreak for existing entries. Existing ratings activate ranked Pokémon immedia
 If everyone withdrew their votes before the migration, the previous database has
 no record of those votes and the next vote activates the new ranking.
 
-The landing page features one randomly drawn portfolio for 24 hours and links
-to the voting page. Everyone sees the same draw. The next draw picks a different
-portfolio whenever another is available. The voting page and `GET /api/standings`
+While voting is open, the landing page features one randomly drawn portfolio
+for 24 hours and links to the voting page. Everyone sees the same draw. The next
+draw picks a different portfolio whenever another is available. After voting closes,
+everyone can see the full final standings on the landing page without signing in.
+The voting page and `GET /api/standings`
 show the full shuffled list with its Pokémon. Totals, registration order, ranking
 and draw seed stay on the server. The 200 active species in `packages/db/src/rank-pokemon.ts` span
 generations I–V, with 83 from Kanto, 39 from Johto, 24 from Hoenn, 27 from

@@ -129,7 +129,8 @@ dialog.stadium-entrance[data-revealing] {
 .entry-cta svg {
   transition: transform var(--motion-enter) var(--ease-out);
 }
-.entry-cta:disabled {
+.entry-cta:disabled,
+.entry-skip:disabled {
   cursor: progress;
 }
 .entry-skip {

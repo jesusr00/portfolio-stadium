@@ -256,6 +256,10 @@ test(
                 "previewVersion",
                 "url",
               ])
+              await pool.query(
+                "update competition set closed = true where id = 1"
+              )
+              assert.equal(await dailyPortfolio(), null)
             } finally {
               await getDb().$client.end()
             }
