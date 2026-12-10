@@ -53,6 +53,74 @@ export async function isClosed() {
   return state.closed
 }
 
+function activeDailyDraw(row: {
+  id: string | null
+  expiresAt: Date | null
+  refreshAfterMs: number | null
+}) {
+  if (
+    !row.id ||
+    !row.expiresAt ||
+    !row.refreshAfterMs ||
+    row.refreshAfterMs <= 0
+  )
+    return null
+  return {
+    id: row.id,
+    expiresAt: row.expiresAt.getTime(),
+    refreshAfterMs: row.refreshAfterMs,
+  }
+}
+
+export async function dailyPortfolio() {
+  const db = getDb()
+  const fields = {
+    id: competition.dailyOwnerId,
+    expiresAt: competition.dailyExpiresAt,
+    refreshAfterMs: sql<
+      number | null
+    >`ceil(extract(epoch from (${competition.dailyExpiresAt} - statement_timestamp())) * 1000)::float8`,
+  }
+  const readDraw = (client: typeof db | Transaction) =>
+    client
+      .select(fields)
+      .from(competition)
+      .where(and(eq(competition.id, 1), eq(competition.closed, false)))
+
+  const [cached] = await readDraw(db)
+  if (!cached) return null
+  const current = activeDailyDraw(cached)
+  if (current) return current
+
+  return db.transaction(async (tx) => {
+    // Recheck under lock in case another visitor just renewed the draw.
+    const [draw] = await readDraw(tx).for("no key update")
+    if (!draw) return null
+    const renewed = activeDailyDraw(draw)
+    if (renewed) return renewed
+
+    const [pick] = await tx
+      .select({ id: portfolios.ownerId })
+      .from(portfolios)
+      .orderBy(
+        sql`${portfolios.ownerId} is not distinct from ${draw.id}::uuid`,
+        sql`random()`
+      )
+      .limit(1)
+    if (!pick) return null
+
+    const [saved] = await tx
+      .update(competition)
+      .set({
+        dailyOwnerId: pick.id,
+        dailyExpiresAt: sql`statement_timestamp() + interval '24 hours'`,
+      })
+      .where(eq(competition.id, 1))
+      .returning(fields)
+    return activeDailyDraw(saved)
+  })
+}
+
 const hasPreview = sql<boolean>`${portfolios.preview} is not null`
 const previewVersion = sql<string>`${portfolios}.xmin::text`
 

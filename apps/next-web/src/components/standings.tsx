@@ -24,20 +24,23 @@ const votingClosedMessage = "La votación ha cerrado."
 
 export function LeagueStandings({
   initial,
-  liveEntryLimit,
+  dailyDraw,
   viewerId,
-  initialRatings,
+  initialRatings = [],
 }: {
   initial: Standings
-  liveEntryLimit?: number
+  dailyDraw?: { id: string; expiresAt: number; refreshAfterMs: number } | null
   viewerId?: string
-  initialRatings: { recipientId: string; stars: number }[]
+  initialRatings?: { recipientId: string; stars: number }[]
 }) {
   const router = useRouter()
   const [snapshot, setSnapshot] = useState(initial)
-  const limit = snapshot.closed ? undefined : liveEntryLimit
-  const visibleEntries =
-    limit === undefined ? snapshot.entries : snapshot.entries.slice(0, limit)
+  const isDaily = dailyDraw !== undefined && !snapshot.closed
+  const visibleEntries = isDaily
+    ? snapshot.entries.filter((entry) => entry.id === dailyDraw?.id)
+    : snapshot.entries
+  const needsDraw =
+    isDaily && snapshot.entries.length > 0 && !visibleEntries.length
   const [stale, setStale] = useState(false)
   const paused = useAnimationsPaused()
   const [audioError, setAudioError] = useState(false)
@@ -174,6 +177,29 @@ export function LeagueStandings({
     if (snapshot.closed && !initial.closed) router.refresh()
   }, [snapshot.closed, initial.closed, router])
 
+  const expiresAt = dailyDraw?.expiresAt
+  const refreshAfterMs = needsDraw ? 0 : dailyDraw?.refreshAfterMs
+  useEffect(() => {
+    if (!isDaily || refreshAfterMs === undefined) return
+    const dueAt = Date.now() + refreshAfterMs
+    function refresh() {
+      window.clearTimeout(timer)
+      if (document.hidden) return
+      router.refresh()
+      // Retry if the server was unavailable or still returned the same draw.
+      timer = window.setTimeout(refresh, 30_000)
+    }
+    const refreshWhenVisible = () => {
+      if (!document.hidden && Date.now() >= dueAt) refresh()
+    }
+    let timer = window.setTimeout(refresh, refreshAfterMs)
+    document.addEventListener("visibilitychange", refreshWhenVisible)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener("visibilitychange", refreshWhenVisible)
+    }
+  }, [isDaily, expiresAt, refreshAfterMs, router])
+
   return (
     <section
       id="clasificacion"
@@ -181,7 +207,11 @@ export function LeagueStandings({
       aria-labelledby="standings-heading"
     >
       <h2 id="standings-heading">
-        {snapshot.closed ? "Clasificación final" : "Clasificación en vivo"}
+        {isDaily
+          ? "Porfolio del día"
+          : snapshot.closed
+            ? "Clasificación final"
+            : "Clasificación en vivo"}
       </h2>
       {stale && (
         <p role="status">
@@ -194,15 +224,14 @@ export function LeagueStandings({
           No se pudo reproducir el grito. Pulsa el Pokémon para reintentarlo.
         </p>
       )}
-      {snapshot.entries.length > 0 && (
+      {!isDaily && snapshot.entries.length > 0 && (
         <p className="rank-hint">
-          {limit === undefined
-            ? "Los porfolios se muestran al azar."
-            : `Se muestran hasta ${limit} porfolios al azar.`}{" "}
-          Pulsa un Pokémon o pasa el cursor para escuchar su grito.
+          Los porfolios se muestran al azar. Pulsa un Pokémon o pasa el cursor
+          para escuchar su grito.
         </p>
       )}
-      {!snapshot.closed &&
+      {!isDaily &&
+        !snapshot.closed &&
         snapshot.entries.length > 0 &&
         (viewerId ? (
           <p className="rank-votes-left">
@@ -215,10 +244,14 @@ export function LeagueStandings({
             Inicia sesión para votar →
           </Link>
         ))}
-      {snapshot.entries.length ? (
+      {visibleEntries.length ? (
         <div className="scores-scroll">
           <table ref={table}>
-            <caption>Porfolios de la Copa Avanz en orden aleatorio</caption>
+            <caption>
+              {isDaily
+                ? "Porfolio del día de la Copa Avanz"
+                : "Porfolios de la Copa Avanz en orden aleatorio"}
+            </caption>
             <thead>
               <tr>
                 {["Pokémon", "Porfolio"].map((label) => (
@@ -234,7 +267,10 @@ export function LeagueStandings({
                   ratings.find((rating) => rating.recipientId === entry.id)
                     ?.stars ?? 0
                 const canVote =
-                  viewerId && viewerId !== entry.id && !snapshot.closed
+                  !isDaily &&
+                  viewerId &&
+                  viewerId !== entry.id &&
+                  !snapshot.closed
                 const news =
                   entry.news && !openedNews.includes(entry.news.id)
                     ? entry.news
@@ -326,7 +362,20 @@ export function LeagueStandings({
           </table>
         </div>
       ) : (
-        <p>Todavía no hay porfolios inscritos.</p>
+        <p>
+          {needsDraw
+            ? "Buscando el porfolio del día…"
+            : "Todavía no hay porfolios inscritos."}
+        </p>
+      )}
+      {isDaily && visibleEntries.length > 0 && (
+        <Link
+          className="primary daily-vote-link"
+          href="/vote"
+          prefetch={viewerId ? undefined : false}
+        >
+          Ir a votar <span aria-hidden="true">→</span>
+        </Link>
       )}
       {activeEntry && !snapshot.closed && (
         <RatingDialog

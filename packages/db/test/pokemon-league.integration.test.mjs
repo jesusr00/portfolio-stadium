@@ -15,7 +15,12 @@ import { fileURLToPath } from "node:url"
 import { drizzle } from "drizzle-orm/node-postgres"
 import { migrate } from "drizzle-orm/node-postgres/migrator"
 import pg from "pg"
-import { putPortfolio, ratePortfolio, standings } from "../src/league.ts"
+import {
+  dailyPortfolio,
+  putPortfolio,
+  ratePortfolio,
+  standings,
+} from "../src/league.ts"
 import { getDb } from "../src/index.ts"
 import { waitForBlockedQuery } from "./wait-for-lock.mjs"
 
@@ -157,6 +162,20 @@ test(
                 (await standings()).entries.map((r) => [r.id, r.pokemon])
               )
             try {
+              const draws = await Promise.all(
+                Array.from({ length: 5 }, dailyPortfolio)
+              )
+              const [today] = draws
+              assert.ok([ana, zoe].includes(today.id))
+              assert.ok(
+                draws.every(
+                  (draw) =>
+                    draw.id === today.id && draw.expiresAt === today.expiresAt
+                )
+              )
+              assert.ok(
+                Math.abs(today.expiresAt - Date.now() - 86_400_000) < 5_000
+              )
               const first = await badges()
               assert.ok(!Object.values(first).includes("Arceus"))
               // A previous application version can still publish during rollout.
@@ -174,6 +193,14 @@ test(
                 putPortfolio(ana, "ZZZ", "https://edit.example"),
                 putPortfolio(ana, "ZZZ", "https://edit.example"),
               ])
+              const sameDay = await dailyPortfolio()
+              assert.equal(sameDay.id, today.id)
+              assert.equal(sameDay.expiresAt, today.expiresAt)
+              assert.ok(sameDay.refreshAfterMs <= today.refreshAfterMs)
+              await pool.query(
+                "update competition set daily_expires_at = now() where id = 1"
+              )
+              assert.notEqual((await dailyPortfolio()).id, today.id)
               const expanded = await badges()
               assert.equal(expanded[zoe], first[zoe])
               assert.equal(expanded[ana], first[ana])
@@ -229,6 +256,10 @@ test(
                 "previewVersion",
                 "url",
               ])
+              await pool.query(
+                "update competition set closed = true where id = 1"
+              )
+              assert.equal(await dailyPortfolio(), null)
             } finally {
               await getDb().$client.end()
             }

@@ -3,7 +3,13 @@
 import Image from "next/image"
 import Script from "next/script"
 import { usePathname } from "next/navigation"
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import { preload } from "react-dom"
 import { getStadiumMotion } from "@/components/motion-preference"
 import { StadiumLoader } from "./stadium-loader"
@@ -96,6 +102,22 @@ const glareStartsAt = firstStep + 2 * stride + 65
 const fullWhiteAt = 6200 // milliseconds from entering the coliseum
 const whiteHold = 100
 const recoveryDuration = 1100
+const quickFadeDuration = 180
+type EntranceMode = "walk" | "fade"
+const entranceModeKey = "portfolio-stadium:entrance"
+
+function savedEntranceMode(): EntranceMode {
+  try {
+    return localStorage.getItem(entranceModeKey) === "fade" ? "fade" : "walk"
+  } catch {
+    return "walk"
+  }
+}
+
+function subscribeToEntranceMode(notify: () => void) {
+  window.addEventListener("storage", notify)
+  return () => window.removeEventListener("storage", notify)
+}
 
 function returnToTop() {
   window.scrollTo({ top: 0, left: 0, behavior: "instant" })
@@ -103,6 +125,11 @@ function returnToTop() {
 
 function Tunnel({ media, onEnter }: EntranceProps) {
   preload("/estadio/assets/vendor/three.min.js", { as: "script" })
+  const entranceMode = useSyncExternalStore<EntranceMode>(
+    subscribeToEntranceMode,
+    savedEntranceMode,
+    () => "walk"
+  )
   const dialog = useRef<HTMLDialogElement>(null)
   const [engineReady, setEngineReady] = useState(false)
   const [models, setModels] = useState<unknown[] | null>(null)
@@ -306,7 +333,18 @@ function Tunnel({ media, onEnter }: EntranceProps) {
     onEnter()
   }
 
-  function enter() {
+  function toggleTransition() {
+    if (!finished || entering.current) return
+    const mode = entranceMode === "walk" ? "fade" : "walk"
+    try {
+      localStorage.setItem(entranceModeKey, mode)
+    } catch {
+      // The chosen entrance still works for this visit if storage is unavailable.
+    }
+    enter(mode)
+  }
+
+  function enter(mode: EntranceMode) {
     const element = dialog.current
     if (!element || entering.current || !finished) return
     entering.current = true
@@ -314,7 +352,7 @@ function Tunnel({ media, onEnter }: EntranceProps) {
     const reduced = getStadiumMotion().matches
     document.dispatchEvent(
       new CustomEvent("stadium:enter", {
-        detail: { walking: !reduced },
+        detail: { walking: mode === "walk" && !reduced },
       })
     )
     if (reduced) {
@@ -323,20 +361,24 @@ function Tunnel({ media, onEnter }: EntranceProps) {
       return
     }
     const light = element.querySelector<HTMLElement>(".entry-light")!
-    element.dataset.entering = ""
-    function reveal() {
-      element!.dataset.revealing = "daylight"
-      activateLanding(element!)
-      // Only opacity changes during recovery. The complete home is already
-      // painted behind the white frame when the compositor starts the fade.
-      fade.current = light.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: recoveryDuration,
+    const reveal = () => {
+      element.dataset.revealing = mode === "fade" ? "quick" : "daylight"
+      activateLanding(element)
+      // Fade the whole invitation for direct entry, or the final light of the walk.
+      const overlay = mode === "fade" ? element : light
+      fade.current = overlay.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: mode === "fade" ? quickFadeDuration : recoveryDuration,
         easing: "cubic-bezier(.42, 0, .32, 1)",
         fill: "forwards",
       })
       // A visitor can follow a link while the last white layer is fading.
       fade.current.finished.then(onEnter, onEnter)
     }
+    if (mode === "fade") {
+      reveal()
+      return
+    }
+    element.dataset.entering = ""
     // Begin walking on the click, even while audio streams in.
     let lastFrame = performance.now()
     let elapsed = 0
@@ -484,7 +526,7 @@ function Tunnel({ media, onEnter }: EntranceProps) {
         <button
           className="primary entry-cta"
           type="button"
-          onClick={enter}
+          onClick={() => enter(entranceMode)}
           disabled={!finished}
         >
           Entrar al coliseo
@@ -497,6 +539,16 @@ function Tunnel({ media, onEnter }: EntranceProps) {
           >
             <path d="M3 12h17m-6-6 6 6-6 6" />
           </svg>
+        </button>
+        <button
+          className="entry-skip"
+          type="button"
+          onClick={toggleTransition}
+          disabled={!finished}
+        >
+          {entranceMode === "walk"
+            ? "Desactivar transición"
+            : "Activar transición"}
         </button>
       </div>
       <StadiumLoader

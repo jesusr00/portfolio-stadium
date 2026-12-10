@@ -49,6 +49,31 @@ function entry(index: number): Standings["entries"][number] {
   }
 }
 
+test.each([false, true])(
+  "public landing shows the daily draw while open and all entries after closing (closed=%s)",
+  (closed) => {
+    const entries = [1, 2, 3].map(entry)
+    render(
+      <LeagueStandings
+        initial={{ closed, entries }}
+        dailyDraw={{
+          id: entries[1].id,
+          expiresAt: 10_000,
+          refreshAfterMs: 10_000,
+        }}
+      />
+    )
+    screen.getByRole("heading", {
+      name: closed ? "Clasificación final" : "Porfolio del día",
+    })
+    const links = screen.getAllByRole("link", { name: /^Porfolio \d+$/ })
+    expect(links.map((link) => link.textContent)).toEqual(
+      closed ? entries.map((item) => item.name) : [entries[1].name]
+    )
+    expect(document.querySelector('a[href="/vote"]') !== null).toBe(!closed)
+  }
+)
+
 test("a trainer with three saved votes can open the dialog for a fourth portfolio", async () => {
   const entries = [1, 2, 3, 4].map(entry)
   render(
