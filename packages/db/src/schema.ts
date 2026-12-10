@@ -183,6 +183,10 @@ export const competition = pgTable(
   {
     id: integer("id").primaryKey(),
     closed: boolean("closed").notNull().default(false),
+    dailyOwnerId: uuid("daily_owner_id").references(() => portfolios.ownerId, {
+      onDelete: "set null",
+    }),
+    dailyExpiresAt: timestamp("daily_expires_at", { withTimezone: true }),
   },
   (t) => [check("single_competition", sql`${t.id} = 1`)]
 )

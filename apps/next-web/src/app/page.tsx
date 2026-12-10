@@ -1,4 +1,4 @@
-import { standings, myRatings } from "@workspace/db/league"
+import { dailyPortfolio, standings } from "@workspace/db/league"
 import { LeagueStandings } from "@/components/standings"
 import { StadiumSpeciesCount } from "@/components/stadium-portfolios"
 import Script from "next/script"
@@ -63,10 +63,8 @@ const questions = [
 
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const trainer = await currentTrainer()
-  const [initial, ratings] = await Promise.all([
-    standings(trainer?.id),
-    trainer ? myRatings(trainer.id) : [],
-  ])
+  const draw = await dailyPortfolio()
+  const initial = await standings(trainer?.id)
   const { error } = await searchParams
   return (
     <>
@@ -153,9 +151,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       </div>
       <LeagueStandings
         initial={initial}
-        liveEntryLimit={5}
+        dailyDraw={draw}
         viewerId={trainer?.id}
-        initialRatings={ratings}
+        initialRatings={[]}
       />
       <section className="arena-section wrap" aria-labelledby="arena-title">
         <div className="section-head">

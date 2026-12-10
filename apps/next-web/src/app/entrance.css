@@ -132,6 +132,14 @@ dialog.stadium-entrance[data-revealing] {
 .entry-cta:disabled {
   cursor: progress;
 }
+.entry-skip {
+  min-block-size: var(--target-size);
+  padding-inline: var(--space-3);
+  background: transparent;
+  text-shadow: inherit;
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   html:not([data-motion-paused]) .entry-cta:hover svg {
     transform: translateX(var(--space-1));

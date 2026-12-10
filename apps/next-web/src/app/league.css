@@ -488,6 +488,9 @@ footer > .league-footer > span {
   container-type: inline-size;
   overflow-x: auto;
 }
+.daily-vote-link {
+  margin-block-start: var(--space-3);
+}
 .standings table {
   table-layout: fixed;
   width: 100%;

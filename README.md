@@ -204,9 +204,11 @@ tiebreak for existing entries. Existing ratings activate ranked Pokémon immedia
 If everyone withdrew their votes before the migration, the previous database has
 no record of those votes and the next vote activates the new ranking.
 
-The landing page, voting page and `GET /api/standings` expose shuffled portfolios
-and their Pokémon. Totals, registration order, ranking and draw seed stay on the
-server. The 200 active species in `packages/db/src/rank-pokemon.ts` span
+The landing page features one randomly drawn portfolio for 24 hours and links
+to the voting page. Everyone sees the same draw. The next draw picks a different
+portfolio whenever another is available. The voting page and `GET /api/standings`
+show the full shuffled list with its Pokémon. Totals, registration order, ranking
+and draw seed stay on the server. The 200 active species in `packages/db/src/rank-pokemon.ts` span
 generations I–V, with 83 from Kanto, 39 from Johto, 24 from Hoenn, 27 from
 Sinnoh and 27 from Unova. The roster retains all 41 legendary and mythical
 Pokémon from the previous league and covers all 18 primary types.
@@ -217,7 +219,10 @@ Hover or activate a species to hear its cry. Browsers that block hover audio
 until the first interaction allow activation through the same button.
 
 The opening screen runs Pikachu, Charizard and Gengar in relay as the browser
-prepares the stadium, room artwork, music and assigned Pokémon. Each live
+prepares the stadium, room artwork, music and assigned Pokémon. Choose
+**Desactivar transición** below **Entrar al coliseo** to enter with a short
+fade. The browser remembers that choice for future visits. Choose **Activar
+transición** at the entrance to restore the walk. Each live
 assignment adds its animation, portrait and cry to the preload queue. Removing
 the last assignment cancels outstanding preloads for that species. Cached files
 can be reused if the species returns. The Poké Ball shows the drawn portfolio's
@@ -227,10 +232,10 @@ Boss Battle fades out over the last four seconds. After two seconds of silence,
 the track starts again with a two-second fade-in.
 
 Published portfolios can include a JPG, PNG, or WebP screenshot up to 5 MiB.
-The server resizes the image and stores it in PostgreSQL. The standings and voting
-pages link to each portfolio with its uploaded preview, a cached Open Graph image
-from the public website, or a placeholder. Votes can be added, changed or removed
-from either page. PostgreSQL notifications and a shared server-sent events stream
+The server resizes the image and stores it in PostgreSQL. Each portfolio link
+shows its uploaded preview, a cached Open Graph image from the public website,
+or a placeholder. Participants can add, change or remove votes on the voting page.
+PostgreSQL notifications and a shared server-sent events stream
 refresh visible rankings after a vote commits. A five-second poll covers
 interruptions to the stream.
 
