@@ -69,6 +69,11 @@ jobs:
               assert.deepEqual(services[name].ports.map(port => port.host_ip), ["127.0.0.1"])
             }
           '
+      - name: Show the preconfigured Docker Hub user
+        run: |
+          jq -r '.auths // {} | to_entries[] | "\(.key) user=\(.value.auth // "" | @base64d | split(":")[0])"' ~/.docker/config.json || true
+      - name: Use anonymous Docker Hub pulls
+        run: docker logout
       - name: Build the Docker images
         run: docker compose build next astro migrate
       - name: Run migrations and check the test apps
