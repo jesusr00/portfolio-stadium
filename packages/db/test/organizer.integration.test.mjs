@@ -6,7 +6,7 @@ import { drizzle } from "drizzle-orm/node-postgres"
 import { migrate } from "drizzle-orm/node-postgres/migrator"
 import pg from "pg"
 import { closeCompetition, isOrganizer, scoreboard } from "../src/organizer.ts"
-import { putPortfolio, ratePortfolio } from "../src/league.ts"
+import { putPortfolio, ratePortfolio, upsertTrainer } from "../src/league.ts"
 import { getDb } from "../src/index.ts"
 
 const adminUrl = process.env.STADIUM_TEST_POSTGRES_URL
@@ -37,24 +37,32 @@ test(
     await migrate(drizzle(pool), { migrationsFolder: migrations })
     process.env.DATABASE_URL = url.href
     process.env.AUTH_KEYCLOAK_ISSUER = issuer
-    process.env.COMPETITION_ORGANIZER_SUBJECT = " admin-a , admin-b "
+    process.env.COMPETITION_ORGANIZER_EMAILS =
+      " admin-a@example.test , Admin-B@Example.test "
 
-    const [adminA, adminB, alba, bruno, clara] = [
+    const signIn = (subject, email = `${subject}@example.test`) =>
+      upsertTrainer(issuer, subject, subject, email)
+    const adminA = await signIn("admin-a", "ADMIN-A@example.test")
+    const adminB = await signIn("admin-b")
+    const alba = await signIn("alba")
+    const bruno = await signIn("bruno", null)
+    const clara = await signIn("clara")
+    const otherIssuer = await upsertTrainer(
+      "https://other.example.test",
       "admin-a",
-      "admin-b",
-      "alba",
-      "bruno",
-      "clara",
-    ].map((subject) => ({ id: randomUUID(), subject }))
-    for (const trainer of [adminA, adminB, alba, bruno, clara])
-      await pool.query(
-        "insert into trainers (id, name, auth_issuer, auth_subject) values ($1, $2, $3, $2)",
-        [trainer.id, trainer.subject, issuer]
-      )
+      "admin-a",
+      "admin-a@example.test"
+    )
 
     assert.equal(await isOrganizer(adminA.id), true)
     assert.equal(await isOrganizer(adminB.id), true)
     assert.equal(await isOrganizer(alba.id), false)
+    assert.equal(await isOrganizer(bruno.id), false)
+    assert.equal(await isOrganizer(otherIssuer.id), false)
+
+    // Each sign-in replaces the stored email.
+    await signIn("admin-b", null)
+    assert.equal(await isOrganizer(adminB.id), false)
 
     await putPortfolio(alba.id, "Alba", "https://alba.example")
     await putPortfolio(bruno.id, "Bruno", "https://bruno.example")

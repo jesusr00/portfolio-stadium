@@ -140,8 +140,9 @@ when you are ready to deploy from `main` again.
 
 On OVH, use the same Compose configuration and host ports with Node.js 24
 available. Export the production `POSTGRES_PASSWORD` and the five `AUTH_*`
-values listed above. Use the tag of a previous commit whose images are still
-on the host, then run the recovery from the repository.
+values listed above, plus `COMPETITION_ORGANIZER_EMAILS` if you use it. Use the
+tag of a previous commit whose images are still on the host, then run the
+recovery from the repository.
 
 ```bash
 export IMAGE_TAG=REPLACE_WITH_PREVIOUS_COMMIT_SHA
@@ -248,13 +249,16 @@ description in a popover. Opening the portfolio link dismisses it for that
 person, stored per user in PostgreSQL. Publishing a new note shows it to
 everyone again. Notes cannot be published after the competition closes.
 
-To enable the organizer panel at `/admin`, pass `COMPETITION_ORGANIZER_SUBJECT`
-to the Next.js process alongside the Keycloak configuration: one OIDC `sub` from
-the configured issuer, or several separated by commas. On OVH include it in the
-runtime Compose override. Organizers get an **Admin** link in the navigation and
-see each portfolio's private votes, total stars and
-average, and can confirm **Cerrar competencia** to permanently close
-submissions, ratings, and feedback for this edition. Other users get a 404.
+To enable the organizer panel at `/admin`, set `COMPETITION_ORGANIZER_EMAILS` to
+one or more Keycloak account emails separated by commas, such as
+`ana@example.com,luis@example.com`. For local development, add it to
+`apps/next-web/.env.local`. In production, add it under **Variables** in the
+GitHub `production` environment and run **Deploy production**. The app stores
+the Keycloak email at sign-in, so organizers with an existing session must sign
+out and sign in again. Organizers get an **Admin** link in the navigation and
+see each portfolio's private votes, total stars and average, and can confirm
+**Cerrar competencia** to permanently close submissions, ratings, and feedback
+for this edition. Other users get a 404.
 
 After corporate sign-in, participants can register a portfolio and read received
 comments at `/my-portfolio`, rate any number of other portfolios at `/vote`, and

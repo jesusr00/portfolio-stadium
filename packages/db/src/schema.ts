@@ -21,6 +21,7 @@ export const trainers = pgTable(
     aliasKey: text("alias_key").unique(),
     authIssuer: text("auth_issuer"),
     authSubject: text("auth_subject"),
+    authEmail: text("auth_email"),
   },
   (t) => [
     unique("trainers_auth_identity_unique").on(t.authIssuer, t.authSubject),

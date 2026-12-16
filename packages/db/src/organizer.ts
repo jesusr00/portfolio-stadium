@@ -4,18 +4,18 @@ import { getDb } from "./index.ts"
 import { displayName } from "./league.ts"
 import { competition, portfolios, ratings, trainers } from "./schema.ts"
 
-// One or more comma-separated OIDC `sub` values from the configured issuer.
-function organizerSubjects(): string[] {
-  return (process.env.COMPETITION_ORGANIZER_SUBJECT ?? "")
+// One or more comma-separated emails, matched case-insensitively.
+function organizerEmails(): string[] {
+  return (process.env.COMPETITION_ORGANIZER_EMAILS ?? "")
     .split(",")
-    .map((subject) => subject.trim())
+    .map((email) => email.trim().toLowerCase())
     .filter(Boolean)
 }
 
 export async function isOrganizer(id: string): Promise<boolean> {
   const issuer = process.env.AUTH_KEYCLOAK_ISSUER
-  const subjects = organizerSubjects()
-  if (!issuer || !subjects.length) return false
+  const emails = organizerEmails()
+  if (!issuer || !emails.length) return false
   const [match] = await getDb()
     .select({ id: trainers.id })
     .from(trainers)
@@ -23,7 +23,7 @@ export async function isOrganizer(id: string): Promise<boolean> {
       and(
         eq(trainers.id, id),
         eq(trainers.authIssuer, issuer),
-        inArray(trainers.authSubject, subjects)
+        inArray(sql`lower(${trainers.authEmail})`, emails)
       )
     )
   return Boolean(match)
