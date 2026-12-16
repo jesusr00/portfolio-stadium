@@ -1,16 +1,12 @@
 import { notFound } from "next/navigation"
 import { isOrganizer, scoreboard } from "@workspace/db/organizer"
+import { AdminScores } from "@/components/admin-scores"
 import { ArenaPage } from "@/components/arena-page"
 import { CloseCompetitionDialog } from "@/components/close-competition-dialog"
 import { ScoreboardRefresh } from "@/components/scoreboard-refresh"
 import { requireTrainer } from "@/lib/session"
 
 export const metadata = { title: "Administración" }
-
-const average = new Intl.NumberFormat("es", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-})
 
 export default async function AdminPage() {
   const trainer = await requireTrainer("/admin")
@@ -57,43 +53,7 @@ export default async function AdminPage() {
         <section className="league-panel" aria-labelledby="scores-title">
           <h2 id="scores-title">Puntuaciones</h2>
           {entries.length ? (
-            <div className="admin-scores">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Puesto</th>
-                    <th scope="col">Porfolio</th>
-                    <th scope="col">Votos</th>
-                    <th scope="col">Estrellas</th>
-                    <th scope="col">Media</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {entries.map((entry, index) => (
-                    <tr key={entry.id}>
-                      <td>{index + 1}</td>
-                      <th scope="row">
-                        <a
-                          className="inline-link"
-                          href={entry.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {entry.name}
-                        </a>
-                      </th>
-                      <td>{entry.votes}</td>
-                      <td>{entry.stars}</td>
-                      <td>
-                        {entry.votes
-                          ? average.format(entry.stars / entry.votes)
-                          : "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <AdminScores entries={entries} />
           ) : (
             <p>Todavía no hay porfolios inscritos.</p>
           )}
