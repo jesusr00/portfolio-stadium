@@ -1,0 +1,1 @@
+ALTER TABLE "trainers" ADD COLUMN "auth_email" text;

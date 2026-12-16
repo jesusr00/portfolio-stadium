@@ -69,6 +69,9 @@ jobs:
               assert.deepEqual(services[name].ports.map(port => port.host_ip), ["127.0.0.1"])
             }
           '
+      # Docker Hub rejects the credentials preinstalled on GitHub runners.
+      - name: Use anonymous Docker Hub pulls
+        run: docker logout
       - name: Build the Docker images
         run: docker compose build next astro migrate
       - name: Run migrations and check the test apps

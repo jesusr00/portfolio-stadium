@@ -45,6 +45,7 @@ jobs:
           AUTH_KEYCLOAK_ISSUER: ${{ vars.AUTH_KEYCLOAK_ISSUER }}
           AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
           AUTH_KEYCLOAK_SECRET: ${{ secrets.AUTH_KEYCLOAK_SECRET }}
+          COMPETITION_ORGANIZER_EMAILS: ${{ vars.COMPETITION_ORGANIZER_EMAILS }}
           NEXT_HOST_PORT: ${{ vars.NEXT_HOST_PORT }}
           ASTRO_HOST_PORT: ${{ vars.ASTRO_HOST_PORT }}
         run: |

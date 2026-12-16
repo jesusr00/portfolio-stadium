@@ -74,7 +74,7 @@ function createAuth({
                 ? identityKey(issuer, profile.sub)
                 : "",
             async mapProfileToUser(profile) {
-              const { sub, iss, given_name } = profile
+              const { sub, iss, given_name, email } = profile
               if (
                 typeof sub !== "string" ||
                 !sub ||
@@ -90,7 +90,8 @@ function createAuth({
               const trainer = await upsertTrainer(
                 issuer,
                 sub,
-                firstName || "Participante"
+                firstName || "Participante",
+                typeof email === "string" ? email : null
               )
               return {
                 name: trainer.name,

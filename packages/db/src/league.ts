@@ -16,14 +16,15 @@ import {
 export async function upsertTrainer(
   authIssuer: string,
   authSubject: string,
-  name: string
+  name: string,
+  authEmail: string | null
 ) {
   const [trainer] = await getDb()
     .insert(trainers)
-    .values({ authIssuer, authSubject, name })
+    .values({ authIssuer, authSubject, name, authEmail })
     .onConflictDoUpdate({
       target: [trainers.authIssuer, trainers.authSubject],
-      set: { name },
+      set: { name, authEmail },
     })
     .returning({ id: trainers.id, name: trainers.name })
   return trainer
