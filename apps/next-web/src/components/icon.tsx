@@ -10,6 +10,9 @@ const paths = {
     "M13 2c2 6-2 7-1 10 2-1 4-3 4-5 4 4 6 9 2 13-3 3-9 3-12-1-4-6 3-9 3-14 2 1 2 4 2 5 1-2 2-5 2-8z",
   ghost: "M4 20V11a8 8 0 0 1 16 0v9l-4-2-4 3-4-3zM9 10v2m6-2v2",
   next: "m9 6 6 6-6 6",
+  ascending: "m6 15 6-6 6 6",
+  descending: "m6 9 6 6 6-6",
+  sortable: "m7 10 5-5 5 5M7 14l5 5 5-5",
 }
 export function Icon({ name }: { name: keyof typeof paths }) {
   return (

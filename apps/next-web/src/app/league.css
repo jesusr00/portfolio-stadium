@@ -1047,6 +1047,29 @@ footer > .league-footer > span {
   font-size: 0.75rem;
   text-transform: uppercase;
 }
+.admin-scores thead th {
+  padding: 0;
+}
+.admin-scores thead button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.75rem;
+  padding: 0.65rem 0.8rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+/* The scroll container would clip an outer outline. */
+.admin-scores thead button:focus-visible {
+  outline-offset: -3px;
+}
+.admin-scores thead :is([aria-sort] button, button:hover) {
+  color: var(--text);
+}
 .admin-scores th[scope="row"] {
   min-width: 10rem;
   overflow-wrap: anywhere;
